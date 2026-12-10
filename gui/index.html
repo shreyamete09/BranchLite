@@ -119,7 +119,7 @@
 <!-- ═══════════════════════════════════════════ -->
 <header class="h-16 border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-40 shadow-sm">
   <!-- Brand & Project Meta -->
-  <div class="flex items-center gap-3.5">
+  <a href="/" class="flex items-center gap-3.5 group" title="Back to BranchLite Home">
     <!-- Emblem -->
     <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-blue-500 flex items-center justify-center shadow-md shadow-indigo-500/20 ring-2 ring-indigo-100">
       <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -130,7 +130,7 @@
     </div>
     <div>
       <div class="flex items-center gap-2">
-        <span class="font-extrabold text-base tracking-tight text-slate-900 flex items-center">
+        <span class="font-extrabold text-base tracking-tight text-slate-900 flex items-center group-hover:text-indigo-700 transition-colors">
           BranchLite <span class="text-indigo-600 ml-1.5 font-bold">Studio</span>
         </span>
         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs">
@@ -142,7 +142,7 @@
       </div>
       <p class="text-[11px] text-slate-500 -mt-0.5 font-medium hidden sm:block">Git-compatible Object Engine &amp; Cloud Collaboration Hub</p>
     </div>
-  </div>
+  </a>
 
   <!-- Global Operations & Status -->
   <div class="flex items-center gap-2.5 sm:gap-3">
@@ -3024,8 +3024,21 @@
     } catch (e) {}
   }
 
-  // Initialize collaborate check
-  checkAuthStatus();
+  // Initialize collaborate check and route-based auth modal triggers
+  checkAuthStatus().then(() => {
+    const pathname = window.location.pathname;
+    const params = new URLSearchParams(window.location.search);
+    const authParam = params.get('auth');
+    if (!collabUser) {
+      if (pathname === '/login' || authParam === 'login') {
+        openAuthModal('login');
+      } else if (pathname === '/signup' || pathname === '/register' || authParam === 'register' || authParam === 'signup') {
+        openAuthModal('register');
+      } else if (pathname === '/demo') {
+        logToTerminal('Guest Workspace active — try BranchLite commands now (Phase 3 guided demo coming soon).', 'info');
+      }
+    }
+  });
 </script>
 </body>
 </html>

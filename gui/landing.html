@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BranchLite — Version Control. Simplified.</title>
+  <meta name="description" content="Manage your code, track every change, visualize your development history and collaborate with others through a lightweight version control platform powered by a custom C++17 engine." />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            bl: {
+              primary: '#5B3CC4',
+              primaryHover: '#4C30AD',
+              secondary: '#7955DB',
+              accent: '#A78BFA',
+              bg: '#FAF9FF',
+              surface: '#FFFFFF',
+              tint: '#F3F0FF',
+              border: '#E6E1F9',
+              ink: '#1E1B2E',
+              muted: '#57536E',
+            }
+          },
+          boxShadow: {
+            'card': '0 1px 3px rgba(30, 27, 46, 0.05), 0 6px 20px -4px rgba(91, 60, 196, 0.06)',
+            'card-hover': '0 10px 28px -6px rgba(91, 60, 196, 0.14), 0 4px 10px -2px rgba(30, 27, 46, 0.04)',
+            'preview': '0 20px 50px -12px rgba(91, 60, 196, 0.18), 0 4px 16px -4px rgba(30, 27, 46, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF9FF;
+      color: #1E1B2E;
+    }
+
+    /* Subtle hero background pattern */
+    .hero-grid-bg {
+      background-image: radial-gradient(rgba(91, 60, 196, 0.09) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Lightweight entrance animations */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .anim-fade-up {
+      animation: fadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .anim-delay-1 {
+      animation-delay: 0.08s;
+    }
+
+    .anim-delay-2 {
+      animation-delay: 0.16s;
+    }
+
+    /* Respect reduced-motion user preference */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto !important;
+      }
+      .anim-fade-up,
+      .anim-delay-1,
+      .anim-delay-2 {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-[#E6E1F9] selection:text-[#1E1B2E] overflow-x-hidden">
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- STICKY NAVIGATION BAR                                               -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-bl-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <a href="/" class="flex items-center gap-2.5 shrink-0 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-bl-primary flex items-center justify-center shadow-sm group-hover:bg-bl-primaryHover transition-colors">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="6" cy="6" r="2.4" fill="currentColor"></circle>
+            <circle cx="18" cy="18" r="2.4" fill="currentColor"></circle>
+            <circle cx="18" cy="6" r="2.4" fill="currentColor"></circle>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 8.5v7a2.5 2.5 0 002.5 2.5H15.5M6 8.5V12a2.5 2.5 0 002.5 2.5h7A2.5 2.5 0 0018 12V8.5"></path>
+          </svg>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="font-extrabold text-lg tracking-tight text-bl-ink">BranchLite</span>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-bl-tint text-bl-primary border border-bl-border">C++17</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation Links -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-bl-muted" aria-label="Main navigation">
+        <a href="#features" class="hover:text-bl-primary transition-colors">Features</a>
+        <a href="#how-it-works" class="hover:text-bl-primary transition-colors">How It Works</a>
+        <a href="#architecture" class="hover:text-bl-primary transition-colors">Architecture</a>
+        <a href="/demo" class="hover:text-bl-primary transition-colors">Demo</a>
+      </nav>
+
+      <!-- Desktop Auth & CTA Actions -->
+      <div class="hidden md:flex items-center gap-3" id="nav-auth-actions">
+        <a href="/login" class="px-3.5 py-2 text-sm font-semibold text-bl-ink hover:text-bl-primary rounded-xl hover:bg-bl-tint transition-colors">
+          Sign In
+        </a>
+        <a href="/signup" class="px-4 py-2 text-sm font-semibold text-white bg-bl-primary hover:bg-bl-primaryHover rounded-xl shadow-sm transition-all active:scale-[0.98]">
+          Get Started
+        </a>
+      </div>
+
+      <!-- Mobile Menu Toggle -->
+      <button id="mobile-menu-btn" type="button" class="md:hidden p-2 rounded-xl text-bl-ink hover:bg-bl-tint border border-transparent hover:border-bl-border transition-colors" aria-label="Toggle navigation menu" aria-expanded="false">
+        <svg id="icon-menu-open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <svg id="icon-menu-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Mobile Navigation Panel -->
+    <div id="mobile-menu-panel" class="hidden md:hidden border-t border-bl-border bg-white px-4 py-4 space-y-3">
+      <div class="flex flex-col space-y-1 text-sm font-medium text-bl-muted">
+        <a href="#features" class="mobile-nav-link px-3 py-2 rounded-xl hover:bg-bl-tint hover:text-bl-primary transition-colors">Features</a>
+        <a href="#how-it-works" class="mobile-nav-link px-3 py-2 rounded-xl hover:bg-bl-tint hover:text-bl-primary transition-colors">How It Works</a>
+        <a href="#architecture" class="mobile-nav-link px-3 py-2 rounded-xl hover:bg-bl-tint hover:text-bl-primary transition-colors">Architecture</a>
+        <a href="/demo" class="mobile-nav-link px-3 py-2 rounded-xl hover:bg-bl-tint hover:text-bl-primary transition-colors">Demo</a>
+      </div>
+      <div class="pt-3 border-t border-bl-border flex flex-col gap-2" id="mobile-auth-actions">
+        <a href="/login" class="w-full text-center px-4 py-2.5 text-sm font-semibold text-bl-ink bg-bl-tint hover:bg-bl-border/60 rounded-xl transition-colors">
+          Sign In
+        </a>
+        <a href="/signup" class="w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-bl-primary hover:bg-bl-primaryHover rounded-xl shadow-sm transition-colors">
+          Get Started
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- HERO SECTION                                                        -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <section class="relative hero-grid-bg pt-12 pb-16 sm:pt-20 sm:pb-24 border-b border-bl-border overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+        <!-- Left Column: Copy & CTAs -->
+        <div class="lg:col-span-6 space-y-6 anim-fade-up">
+          <!-- Badge -->
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-bl-border shadow-xs text-xs font-semibold text-bl-primary">
+            <span class="w-2 h-2 rounded-full bg-bl-secondary"></span>
+            <span>Powered by a Custom C++17 Engine</span>
+          </div>
+
+          <!-- Headline -->
+          <h1 class="text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight text-bl-ink leading-[1.1]">
+            Version Control. <span class="text-bl-primary">Simplified.</span>
+          </h1>
+
+          <!-- Supporting Description -->
+          <p class="text-base sm:text-lg text-bl-muted leading-relaxed max-w-xl">
+            Manage your code, track every change, visualize your development history and collaborate with others through a lightweight version control platform powered by a custom C++17 engine.
+          </p>
+
+          <!-- Primary CTAs -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
+            <a href="/demo" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-white bg-bl-primary hover:bg-bl-primaryHover rounded-xl shadow-card hover:shadow-card-hover transition-all active:scale-[0.98]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Launch Interactive Demo</span>
+            </a>
+            <a href="/signup" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-bl-ink bg-white hover:bg-bl-tint border border-bl-border rounded-xl shadow-xs transition-all active:scale-[0.98]">
+              <span>Get Started</span>
+              <svg class="w-4 h-4 text-bl-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </a>
+          </div>
+
+          <!-- Clarifying micro-note -->
+          <p class="text-xs text-bl-muted flex items-center gap-2">
+            <svg class="w-4 h-4 text-bl-secondary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Opens the live Guest Workspace immediately. Guided preloaded demo sandbox arriving in Phase 3.</span>
+          </p>
+        </div>
+
+        <!-- Right Column: Static Illustrative Product Dashboard Preview -->
+        <div class="lg:col-span-6 anim-fade-up anim-delay-1">
+          <div class="bg-white rounded-2xl border border-bl-border shadow-preview overflow-hidden">
+            <!-- Window Top Bar -->
+            <div class="px-4 py-3 bg-[#F6F4FF] border-b border-bl-border flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span class="ml-2 text-xs font-mono font-medium text-bl-ink">alice / cpp-algorithms</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-white text-bl-primary border border-bl-border">
+                Illustrative Preview
+              </span>
+            </div>
+
+            <!-- Preview Body -->
+            <div class="p-4 sm:p-5 space-y-4">
+              <!-- Active Branch & Stats Row -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-bl-tint text-bl-primary border border-bl-border">
+                    <span class="w-1.5 h-1.5 rounded-full bg-bl-primary"></span>
+                    branch: main
+                  </span>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono text-bl-muted bg-slate-50 border border-slate-200">
+                    feature/merge
+                  </span>
+                </div>
+                <span class="text-[11px] font-mono text-bl-muted">4 commits · 3 tracked files</span>
+              </div>
+
+              <!-- Split Preview: File Explorer + Visual Commit Graph -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                <!-- File Explorer Mock -->
+                <div class="sm:col-span-5 bg-bl-bg rounded-xl border border-bl-border p-3 space-y-2">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-bl-muted flex items-center justify-between">
+                    <span>File Explorer</span>
+                    <span class="font-mono text-bl-primary">.branchlite</span>
+                  </div>
+                  <ul class="space-y-1.5 text-xs font-mono">
+                    <li class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-white border border-bl-border text-bl-ink font-medium">
+                      <span class="flex items-center gap-1.5 truncate">
+                        <span class="w-1.5 h-1.5 rounded-full bg-bl-primary"></span>
+                        main.cpp
+                      </span>
+                      <span class="text-[10px] text-bl-muted">2.4 KB</span>
+                    </li>
+                    <li class="flex items-center justify-between px-2 py-1.5 rounded-lg text-bl-muted hover:bg-white/70">
+                      <span class="flex items-center gap-1.5 truncate">
+                        <span class="w-1.5 h-1.5 rounded-full bg-bl-accent"></span>
+                        Repository.cpp
+                      </span>
+                      <span class="text-[10px]">7.8 KB</span>
+                    </li>
+                    <li class="flex items-center justify-between px-2 py-1.5 rounded-lg text-bl-muted hover:bg-white/70">
+                      <span class="flex items-center gap-1.5 truncate">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        README.md
+                      </span>
+                      <span class="text-[10px]">1.1 KB</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <!-- Commit Graph & History Mock -->
+                <div class="sm:col-span-7 bg-white rounded-xl border border-bl-border p-3 space-y-2.5">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-bl-muted flex items-center justify-between">
+                    <span>Commit Graph &amp; History</span>
+                    <span class="font-mono text-emerald-600">DAG Active</span>
+                  </div>
+
+                  <!-- Clean SVG Commit DAG Preview -->
+                  <div class="bg-bl-bg/70 rounded-lg border border-bl-border/70 p-2.5">
+                    <svg viewBox="0 0 320 112" class="w-full h-24" role="img" aria-label="Sample commit graph showing main and feature branch merge">
+                      <!-- Branch Lines -->
+                      <path d="M 28 32 L 290 32" stroke="#5B3CC4" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                      <path d="M 95 32 C 120 32, 125 80, 150 80 L 210 80 C 235 80, 240 32, 265 32" stroke="#A78BFA" stroke-width="2.5" fill="none" stroke-linecap="round" />
+
+                      <!-- Commit Nodes on main -->
+                      <circle cx="32" cy="32" r="7" fill="#5B3CC4" stroke="#FFFFFF" stroke-width="2.5" />
+                      <circle cx="95" cy="32" r="7" fill="#5B3CC4" stroke="#FFFFFF" stroke-width="2.5" />
+                      <circle cx="265" cy="32" r="8" fill="#7955DB" stroke="#FFFFFF" stroke-width="2.5" />
+
+                      <!-- Commit Nodes on feature branch -->
+                      <circle cx="152" cy="80" r="6.5" fill="#A78BFA" stroke="#FFFFFF" stroke-width="2.5" />
+                      <circle cx="208" cy="80" r="6.5" fill="#A78BFA" stroke="#FFFFFF" stroke-width="2.5" />
+
+                      <!-- Labels -->
+                      <text x="20" y="16" font-family="JetBrains Mono, monospace" font-size="9" fill="#57536E">c1a04f</text>
+                      <text x="82" y="16" font-family="JetBrains Mono, monospace" font-size="9" fill="#57536E">7b92e1</text>
+                      <text x="242" y="16" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" fill="#5B3CC4">HEAD (main)</text>
+                      <text x="148" y="102" font-family="JetBrains Mono, monospace" font-size="9" fill="#7955DB">feature/merge</text>
+                    </svg>
+                  </div>
+
+                  <!-- Sample Commit List -->
+                  <div class="space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-md bg-bl-tint/60">
+                      <span class="font-medium text-bl-ink truncate">Merge branch 'feature/merge' into main</span>
+                      <span class="font-mono text-[10px] text-bl-primary shrink-0">e756f79</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-md">
+                      <span class="text-bl-muted truncate">Implement 3-way LCA merge resolver</span>
+                      <span class="font-mono text-[10px] text-bl-muted shrink-0">2fe75e3</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- FEATURES SECTION                                                    -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <section id="features" class="py-16 sm:py-24 bg-white border-b border-bl-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mx-auto text-center space-y-3 mb-12 sm:mb-16">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-bl-tint text-bl-primary border border-bl-border">
+          Core Capabilities
+        </span>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-bl-ink">
+          Everything you need for transparent version control
+        </h2>
+        <p class="text-sm sm:text-base text-bl-muted">
+          Built around an authentic C++17 object model and paired with multi-user workspace isolation and file collaboration.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- 1. Custom C++17 Engine -->
+        <div class="group bg-bl-bg/60 hover:bg-white p-6 rounded-2xl border border-bl-border shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col space-y-3">
+          <div class="w-11 h-11 rounded-xl bg-bl-tint border border-bl-border flex items-center justify-center text-bl-primary group-hover:bg-bl-primary group-hover:text-white transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink">Custom C++17 Engine</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Powered by a polymorphic Command Pattern CLI supporting <code class="font-mono text-xs text-bl-primary">init</code>, <code class="font-mono text-xs text-bl-primary">add</code>, <code class="font-mono text-xs text-bl-primary">commit</code>, <code class="font-mono text-xs text-bl-primary">branch</code>, <code class="font-mono text-xs text-bl-primary">checkout</code>, <code class="font-mono text-xs text-bl-primary">merge</code>, and <code class="font-mono text-xs text-bl-primary">reset</code>.
+          </p>
+        </div>
+
+        <!-- 2. Content-Addressable Storage -->
+        <div class="group bg-bl-bg/60 hover:bg-white p-6 rounded-2xl border border-bl-border shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col space-y-3">
+          <div class="w-11 h-11 rounded-xl bg-bl-tint border border-bl-border flex items-center justify-center text-bl-primary group-hover:bg-bl-primary group-hover:text-white transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink">Content-Addressable Storage</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Computes 64-bit FNV-1a hashes for file contents and stores immutable blobs cleanly inside <code class="font-mono text-xs text-bl-primary">.branchlite/objects/</code>.
+          </p>
+        </div>
+
+        <!-- 3. Commit History and Snapshots -->
+        <div class="group bg-bl-bg/60 hover:bg-white p-6 rounded-2xl border border-bl-border shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col space-y-3">
+          <div class="w-11 h-11 rounded-xl bg-bl-tint border border-bl-border flex items-center justify-center text-bl-primary group-hover:bg-bl-primary group-hover:text-white transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink">Commit History &amp; Snapshots</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Bundles staged index entries into immutable commit snapshots with parent hashes, timestamps, messages, and file-by-file diffs.
+          </p>
+        </div>
+
+        <!-- 4. Branch Management -->
+        <div class="group bg-bl-bg/60 hover:bg-white p-6 rounded-2xl border border-bl-border shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col space-y-3">
+          <div class="w-11 h-11 rounded-xl bg-bl-tint border border-bl-border flex items-center justify-center text-bl-primary group-hover:bg-bl-primary group-hover:text-white transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="6" cy="6" r="2" stroke-width="2"></circle>
+              <circle cx="18" cy="18" r="2" stroke-width="2"></circle>
+              <circle cx="18" cy="6" r="2" stroke-width="2"></circle>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 8v8a2 2 0 002 2h8M6 8v4a2 2 0 002 2h8a2 2 0 002-2V8" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink">Branch Management</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Create lightweight branch pointers in <code class="font-mono text-xs text-bl-primary">.branchlite/branches/</code> and switch working trees cleanly with checkout.
+          </p>
+        </div>
+
+        <!-- 5. Three-Way Merge -->
+        <div class="group bg-bl-bg/60 hover:bg-white p-6 rounded-2xl border border-bl-border shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col space-y-3">
+          <div class="w-11 h-11 rounded-xl bg-bl-tint border border-bl-border flex items-center justify-center text-bl-primary group-hover:bg-bl-primary group-hover:text-white transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink">Three-Way Merge</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Uses Breadth-First Search (BFS) to find the Lowest Common Ancestor (LCA), performing fast-forwards or conflict-marked 3-way merges.
+          </p>
+        </div>
+
+        <!-- 6. Interactive Commit Graph -->
+        <div class="group bg-bl-bg/60 hover:bg-white p-6 rounded-2xl border border-bl-border shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col space-y-3">
+          <div class="w-11 h-11 rounded-xl bg-bl-tint border border-bl-border flex items-center justify-center text-bl-primary group-hover:bg-bl-primary group-hover:text-white transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink">Interactive Commit Graph</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Inspects commit DAG relationships visually with branch badges, parent pointers, and instant file snapshot comparison.
+          </p>
+        </div>
+
+        <!-- 7. File Sharing and Collaboration -->
+        <div class="group bg-bl-bg/60 hover:bg-white p-6 rounded-2xl border border-bl-border shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col space-y-3">
+          <div class="w-11 h-11 rounded-xl bg-bl-tint border border-bl-border flex items-center justify-center text-bl-primary group-hover:bg-bl-primary group-hover:text-white transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink">File Sharing &amp; Collaboration</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Connect with friends, send requests, share files with <span class="font-medium text-bl-ink">View</span> or <span class="font-medium text-bl-ink">Edit</span> permissions, and get in-app notifications.
+          </p>
+        </div>
+
+        <!-- 8. Secure Multi-User Repositories -->
+        <div class="group bg-bl-bg/60 hover:bg-white p-6 rounded-2xl border border-bl-border shadow-xs hover:shadow-card-hover transition-all duration-200 flex flex-col space-y-3">
+          <div class="w-11 h-11 rounded-xl bg-bl-tint border border-bl-border flex items-center justify-center text-bl-primary group-hover:bg-bl-primary group-hover:text-white transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink">Secure Multi-User Repositories</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Every user repository is isolated on disk with ownership verification, path-traversal checks, PBKDF2 authentication, and concurrency locks.
+          </p>
+        </div>
+      </div>
+
+      <!-- Honest Implementation vs Planned Roadmap Banner -->
+      <div class="mt-10 bg-bl-bg rounded-2xl border border-bl-border p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+            Live Now
+          </span>
+          <p class="text-xs sm:text-sm text-bl-muted">
+            All 8 features above are implemented and running in the C++17 engine and Python backend.
+          </p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold bg-bl-tint text-bl-primary border border-bl-border shrink-0">
+            Planned Next
+          </span>
+          <p class="text-xs sm:text-sm text-bl-muted">
+            Preloaded Guided Demo Sandbox (Phase 3), User Dashboard &amp; Tabbed Workspace Redesign (Phases 4–5).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- HOW IT WORKS SECTION                                                -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <section id="how-it-works" class="py-16 sm:py-24 bg-bl-bg border-b border-bl-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mx-auto text-center space-y-3 mb-12 sm:mb-16">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-white text-bl-primary border border-bl-border">
+          Simple 4-Step Workflow
+        </span>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-bl-ink">
+          How BranchLite works
+        </h2>
+        <p class="text-sm sm:text-base text-bl-muted">
+          Go from an empty folder to branched commits and collaborative reviews in four clear steps.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Step 1 -->
+        <div class="relative bg-white p-6 rounded-2xl border border-bl-border shadow-card">
+          <div class="flex items-center justify-between mb-4">
+            <span class="w-9 h-9 rounded-xl bg-bl-primary text-white font-mono font-bold text-sm flex items-center justify-center">01</span>
+            <span class="text-xs font-mono text-bl-secondary">branchlite init</span>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink mb-2">Create a Repository</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Initialize an isolated repository workspace with its own <code class="font-mono text-xs text-bl-primary">.branchlite/</code> object store and <code class="font-mono text-xs text-bl-primary">main</code> branch.
+          </p>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="relative bg-white p-6 rounded-2xl border border-bl-border shadow-card">
+          <div class="flex items-center justify-between mb-4">
+            <span class="w-9 h-9 rounded-xl bg-bl-primary text-white font-mono font-bold text-sm flex items-center justify-center">02</span>
+            <span class="text-xs font-mono text-bl-secondary">branchlite add</span>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink mb-2">Upload and Stage Files</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Upload files into your workspace and stage them into the index as content-addressed blobs hashed with FNV-1a.
+          </p>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="relative bg-white p-6 rounded-2xl border border-bl-border shadow-card">
+          <div class="flex items-center justify-between mb-4">
+            <span class="w-9 h-9 rounded-xl bg-bl-primary text-white font-mono font-bold text-sm flex items-center justify-center">03</span>
+            <span class="text-xs font-mono text-bl-secondary">commit &amp; merge</span>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink mb-2">Commit &amp; Manage Branches</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Record snapshots, create feature branches, switch contexts cleanly, and combine parallel work with 3-way merging.
+          </p>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="relative bg-white p-6 rounded-2xl border border-bl-border shadow-card">
+          <div class="flex items-center justify-between mb-4">
+            <span class="w-9 h-9 rounded-xl bg-bl-primary text-white font-mono font-bold text-sm flex items-center justify-center">04</span>
+            <span class="text-xs font-mono text-bl-secondary">diff &amp; share</span>
+          </div>
+          <h3 class="text-base font-bold text-bl-ink mb-2">Collaborate &amp; Track Changes</h3>
+          <p class="text-sm text-bl-muted leading-relaxed">
+            Compare line-by-line diffs across revisions, inspect the commit graph, and share files securely with friends.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- ARCHITECTURE SECTION                                                -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <section id="architecture" class="py-16 sm:py-24 bg-white border-b border-bl-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mx-auto text-center space-y-3 mb-12 sm:mb-16">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-bl-tint text-bl-primary border border-bl-border">
+          System Design
+        </span>
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-bl-ink">
+          Clean, Layered Architecture
+        </h2>
+        <p class="text-sm sm:text-base text-bl-muted">
+          No hidden magic—every UI action passes through a clear Python REST API directly into the compiled C++17 version control engine.
+        </p>
+      </div>
+
+      <!-- Architecture Pipeline Diagram -->
+      <div class="bg-bl-bg rounded-2xl border border-bl-border p-6 sm:p-8 shadow-card">
+        <div class="grid grid-cols-1 lg:grid-cols-7 gap-4 items-center">
+          <!-- Layer 1: Frontend -->
+          <div class="lg:col-span-1 bg-white p-5 rounded-xl border border-bl-border shadow-xs text-center space-y-2">
+            <div class="w-10 h-10 mx-auto rounded-lg bg-bl-tint text-bl-primary flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div class="text-xs font-mono text-bl-secondary font-semibold">HTML / CSS / JS</div>
+            <h3 class="text-sm font-bold text-bl-ink">Frontend Interface</h3>
+            <p class="text-xs text-bl-muted">Landing page, visual DAG, diff viewer &amp; studio UI.</p>
+          </div>
+
+          <!-- Arrow -->
+          <div class="flex justify-center text-bl-accent" aria-hidden="true">
+            <svg class="w-6 h-6 rotate-90 lg:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </div>
+
+          <!-- Layer 2: Python Backend -->
+          <div class="lg:col-span-1 bg-white p-5 rounded-xl border border-bl-border shadow-xs text-center space-y-2">
+            <div class="w-10 h-10 mx-auto rounded-lg bg-bl-tint text-bl-primary flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2" />
+              </svg>
+            </div>
+            <div class="text-xs font-mono text-bl-secondary font-semibold">gui/server.py</div>
+            <h3 class="text-sm font-bold text-bl-ink">Python REST API</h3>
+            <p class="text-xs text-bl-muted">Auth validation, repo locks, path checks &amp; routing.</p>
+          </div>
+
+          <!-- Arrow -->
+          <div class="flex justify-center text-bl-accent" aria-hidden="true">
+            <svg class="w-6 h-6 rotate-90 lg:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </div>
+
+          <!-- Layer 3: C++17 Engine -->
+          <div class="lg:col-span-1 bg-bl-primary text-white p-5 rounded-xl shadow-card text-center space-y-2">
+            <div class="w-10 h-10 mx-auto rounded-lg bg-white/15 text-white flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <div class="text-xs font-mono text-bl-accent font-semibold">branchlite.exe</div>
+            <h3 class="text-sm font-bold">C++17 Engine</h3>
+            <p class="text-xs text-white/85">Subprocess execution in target repo directory.</p>
+          </div>
+
+          <!-- Arrow -->
+          <div class="flex justify-center text-bl-accent" aria-hidden="true">
+            <svg class="w-6 h-6 rotate-90 lg:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </div>
+
+          <!-- Layer 4: Storage & SQLite -->
+          <div class="lg:col-span-1 bg-white p-5 rounded-xl border border-bl-border shadow-xs text-center space-y-2">
+            <div class="w-10 h-10 mx-auto rounded-lg bg-bl-tint text-bl-primary flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+              </svg>
+            </div>
+            <div class="text-xs font-mono text-bl-secondary font-semibold">collab_data/</div>
+            <h3 class="text-sm font-bold text-bl-ink">Isolated Storage &amp; SQLite</h3>
+            <p class="text-xs text-bl-muted">Per-user <code class="font-mono">.branchlite/</code> trees + <code class="font-mono">collaborate.db</code>.</p>
+          </div>
+        </div>
+
+        <!-- Storage Detail Strip -->
+        <div class="mt-6 pt-6 border-t border-bl-border grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="bg-white rounded-xl border border-bl-border p-4 flex items-start gap-3">
+            <span class="px-2 py-1 rounded-md font-mono font-semibold bg-bl-tint text-bl-primary shrink-0">SQLite DB</span>
+            <p class="text-bl-muted leading-relaxed">
+              <code class="font-mono text-bl-ink">gui/collaborate_db.py</code> manages user accounts (PBKDF2-SHA256), session tokens, repository ownership metadata, friends, permissions, and notifications inside <code class="font-mono text-bl-ink">collab_data/collaborate.db</code>.
+            </p>
+          </div>
+          <div class="bg-white rounded-xl border border-bl-border p-4 flex items-start gap-3">
+            <span class="px-2 py-1 rounded-md font-mono font-semibold bg-bl-tint text-bl-primary shrink-0">Disk Isolation</span>
+            <p class="text-bl-muted leading-relaxed">
+              Each repository runs inside <code class="font-mono text-bl-ink">collab_data/repos/&lt;user_id&gt;/&lt;repo_id&gt;/</code> with its own <code class="font-mono text-bl-ink">objects/</code>, <code class="font-mono text-bl-ink">commits/</code>, <code class="font-mono text-bl-ink">branches/</code>, and <code class="font-mono text-bl-ink">HEAD</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- ABOUT SECTION                                                       -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <section id="about" class="py-16 sm:py-20 bg-bl-bg border-b border-bl-border">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5">
+      <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-white text-bl-primary border border-bl-border">
+        Why BranchLite?
+      </span>
+      <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-bl-ink">
+        Built to make version control intuitive from day one
+      </h2>
+      <p class="text-sm sm:text-base text-bl-muted leading-relaxed">
+        Version control tools are often intimidating for students and newcomers—command-line flags, detached HEAD states, and hidden binary internals make learning harder than it needs to be. BranchLite was created to demystify how distributed version control works under the hood by combining clean Object-Oriented C++17 fundamentals with a visual studio where every commit, blob, branch pointer, and 3-way merge is easy to see and understand.
+      </p>
+      <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+        <a href="/workspace" class="px-5 py-2.5 text-sm font-semibold text-bl-primary bg-white hover:bg-bl-tint border border-bl-border rounded-xl shadow-xs transition-colors">
+          Open Developer Studio
+        </a>
+        <a href="https://github.com/shreyamete09/BranchLite" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 text-sm font-semibold text-bl-ink bg-white hover:bg-bl-tint border border-bl-border rounded-xl shadow-xs transition-colors inline-flex items-center gap-2">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd" />
+          </svg>
+          <span>View Source on GitHub</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- FOOTER                                                              -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <footer class="bg-white py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-bl-border">
+        <!-- Brand & Description -->
+        <div class="md:col-span-6 space-y-3">
+          <a href="/" class="inline-flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-bl-primary flex items-center justify-center">
+              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="6" cy="6" r="2.4" fill="currentColor"></circle>
+                <circle cx="18" cy="18" r="2.4" fill="currentColor"></circle>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 8.5v7a2.5 2.5 0 002.5 2.5H15.5"></path>
+              </svg>
+            </div>
+            <span class="font-extrabold text-base text-bl-ink">BranchLite</span>
+          </a>
+          <p class="text-sm text-bl-muted max-w-md leading-relaxed">
+            A lightweight version control and collaboration platform powered by a custom C++17 core engine, Python REST bridge, and SQLite persistence.
+          </p>
+        </div>
+
+        <!-- Product Links -->
+        <div class="md:col-span-3 space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-bl-ink">Platform</h4>
+          <ul class="space-y-2 text-sm text-bl-muted">
+            <li><a href="#features" class="hover:text-bl-primary transition-colors">Features</a></li>
+            <li><a href="#how-it-works" class="hover:text-bl-primary transition-colors">How It Works</a></li>
+            <li><a href="#architecture" class="hover:text-bl-primary transition-colors">Architecture</a></li>
+            <li><a href="/demo" class="hover:text-bl-primary transition-colors">Demo</a></li>
+          </ul>
+        </div>
+
+        <!-- Account & Code Links -->
+        <div class="md:col-span-3 space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-bl-ink">Access &amp; Code</h4>
+          <ul class="space-y-2 text-sm text-bl-muted">
+            <li><a href="/login" class="hover:text-bl-primary transition-colors">Sign In</a></li>
+            <li><a href="/signup" class="hover:text-bl-primary transition-colors">Get Started</a></li>
+            <li><a href="/workspace" class="hover:text-bl-primary transition-colors">Developer Studio</a></li>
+            <li>
+              <a href="https://github.com/shreyamete09/BranchLite" target="_blank" rel="noopener noreferrer" class="hover:text-bl-primary transition-colors">
+                GitHub Repository
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-bl-muted">
+        <p>&copy; 2026 BranchLite VCS. Built with C++17 &amp; Python.</p>
+        <p class="font-mono text-[11px]">github.com/shreyamete09/BranchLite</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- LIGHTWEIGHT INTERACTIONS (MOBILE MENU + AUTH AWARENESS)             -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <script>
+    (function () {
+      // Mobile menu toggle
+      const menuBtn = document.getElementById('mobile-menu-btn');
+      const menuPanel = document.getElementById('mobile-menu-panel');
+      const iconOpen = document.getElementById('icon-menu-open');
+      const iconClose = document.getElementById('icon-menu-close');
+
+      if (menuBtn && menuPanel) {
+        menuBtn.addEventListener('click', function () {
+          const isHidden = menuPanel.classList.contains('hidden');
+          menuPanel.classList.toggle('hidden');
+          iconOpen.classList.toggle('hidden', isHidden);
+          iconClose.classList.toggle('hidden', !isHidden);
+          menuBtn.setAttribute('aria-expanded', String(isHidden));
+        });
+
+        document.querySelectorAll('.mobile-nav-link').forEach(function (link) {
+          link.addEventListener('click', function () {
+            menuPanel.classList.add('hidden');
+            iconOpen.classList.remove('hidden');
+            iconClose.classList.add('hidden');
+            menuBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      // Check if user is already logged in (non-blocking) to offer a quick Open Workspace link
+      const token = localStorage.getItem('bl_collab_token');
+      if (token) {
+        fetch('/api/auth/me', {
+          headers: {
+            'Authorization': 'Bearer ' + token,
+            'X-Collab-Token': token
+          }
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data && data.authenticated && data.user) {
+              const desktopActions = document.getElementById('nav-auth-actions');
+              const mobileActions = document.getElementById('mobile-auth-actions');
+              const displayName = data.user.display_name || data.user.username || 'Account';
+
+              if (desktopActions) {
+                desktopActions.innerHTML = '';
+                const userPill = document.createElement('span');
+                userPill.className = 'text-xs font-medium text-bl-muted px-2';
+                userPill.textContent = '@' + (data.user.username || 'user');
+
+                const wsLink = document.createElement('a');
+                wsLink.href = '/workspace';
+                wsLink.className = 'px-4 py-2 text-sm font-semibold text-white bg-bl-primary hover:bg-bl-primaryHover rounded-xl shadow-sm transition-all';
+                wsLink.textContent = 'Open Workspace';
+
+                desktopActions.appendChild(userPill);
+                desktopActions.appendChild(wsLink);
+              }
+
+              if (mobileActions) {
+                mobileActions.innerHTML = '';
+                const wsMobile = document.createElement('a');
+                wsMobile.href = '/workspace';
+                wsMobile.className = 'w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-bl-primary hover:bg-bl-primaryHover rounded-xl shadow-sm transition-colors';
+                wsMobile.textContent = 'Open Workspace (' + displayName + ')';
+                mobileActions.appendChild(wsMobile);
+              }
+            }
+          })
+          .catch(function () {
+            // Silently keep public Sign In / Get Started buttons
+          });
+      }
+    })();
+  </script>
+</body>
+</html>

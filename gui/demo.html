@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BranchLite Interactive Demo — No Login Required</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            bl: {
+              primary: '#5B3CC4',
+              primaryHover: '#4C30AD',
+              secondary: '#7955DB',
+              accent: '#A78BFA',
+              bg: '#FAF9FF',
+              surface: '#FFFFFF',
+              tint: '#F3F0FF',
+              border: '#E6E1F9',
+              ink: '#1E1B2E',
+              muted: '#57536E',
+            }
+          },
+          boxShadow: {
+            'card': '0 1px 3px rgba(30, 27, 46, 0.05), 0 6px 18px -4px rgba(91, 60, 196, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF9FF;
+      color: #1E1B2E;
+    }
+    .tour-highlight {
+      box-shadow: 0 0 0 3px #5B3CC4, 0 10px 26px -6px rgba(91, 60, 196, 0.28) !important;
+      transition: box-shadow 0.2s ease;
+    }
+    .diff-row-add { background: #ecfdf5; color: #065f46; border-left: 3px solid #10b981; }
+    .diff-row-del { background: #fff1f2; color: #9f1239; border-left: 3px solid #f43f5e; }
+    .diff-row-same { background: #ffffff; color: #475569; border-left: 3px solid transparent; }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col overflow-x-hidden selection:bg-[#E6E1F9] selection:text-[#1E1B2E]">
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- TOP NAVIGATION BAR                                                  -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-bl-border">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + Interactive Demo Label -->
+      <div class="flex items-center gap-3">
+        <a href="/" class="flex items-center gap-2.5 group" title="Return to Landing Page">
+          <div class="w-9 h-9 rounded-xl bg-bl-primary flex items-center justify-center shadow-sm group-hover:bg-bl-primaryHover transition-colors">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="6" cy="6" r="2.4" fill="currentColor"></circle>
+              <circle cx="18" cy="18" r="2.4" fill="currentColor"></circle>
+              <circle cx="18" cy="6" r="2.4" fill="currentColor"></circle>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 8.5v7a2.5 2.5 0 002.5 2.5H15.5M6 8.5V12a2.5 2.5 0 002.5 2.5h7A2.5 2.5 0 0018 12V8.5"></path>
+            </svg>
+          </div>
+          <span class="font-extrabold text-base tracking-tight text-bl-ink">BranchLite</span>
+        </a>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-bl-tint text-bl-primary border border-bl-border">
+          <span class="w-2 h-2 rounded-full bg-bl-secondary"></span>
+          BranchLite Interactive Demo
+        </span>
+        <span id="demo-session-badge" class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono text-bl-muted bg-slate-50 border border-slate-200">
+          Isolated Sandbox
+        </span>
+      </div>
+
+      <!-- Right Controls: Active Branch, Tour, Reset, Exit -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="active-branch-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-slate-100 text-bl-muted border border-slate-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500" id="branch-dot"></span>
+          <span id="branch-label">Not Initialized</span>
+        </div>
+
+        <button id="btn-toggle-tour" type="button" onclick="restartTour()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-bl-primary bg-bl-tint hover:bg-bl-border/60 border border-bl-border transition-colors">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Guided Tour</span>
+        </button>
+
+        <button id="btn-reset-demo" type="button" onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Reset Demo</span>
+        </button>
+
+        <a href="/" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-bl-ink bg-white hover:bg-slate-100 border border-bl-border transition-colors">
+          <span>Exit Demo</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- GUIDED WALKTHROUGH BANNER                                           -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <section id="guided-tour-banner" class="bg-white border-b border-bl-border">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <span id="tour-step-badge" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-bl-primary text-white shrink-0">
+          Step 1 / 10
+        </span>
+        <div>
+          <h2 id="tour-step-title" class="text-sm font-bold text-bl-ink">Welcome to BranchLite</h2>
+          <p id="tour-step-desc" class="text-xs text-bl-muted leading-relaxed mt-0.5">
+            This isolated sandbox runs the real C++17 BranchLite engine with no login required. Follow these steps or explore freely!
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-tour-prev" type="button" onclick="prevTourStep()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-bl-ink transition-colors disabled:opacity-40">
+          Previous
+        </button>
+        <button id="btn-tour-next" type="button" onclick="nextTourStep()" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white transition-colors">
+          Next
+        </button>
+        <button id="btn-tour-skip" type="button" onclick="skipTour()" class="px-2.5 py-1.5 text-xs font-medium text-bl-muted hover:text-bl-ink transition-colors">
+          Skip Tour
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feedback Toast Bar -->
+  <div id="status-banner" class="hidden max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-3">
+    <div id="status-banner-inner" class="px-4 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-3 border">
+      <span id="status-banner-text"></span>
+      <button type="button" onclick="hideBanner()" class="opacity-70 hover:opacity-100 font-bold">&times;</button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- MAIN INTERACTIVE DEMO WORKSPACE                                     -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 space-y-4">
+
+    <!-- Uninitialized Repository Prompt Card -->
+    <div id="tour-target-init" class="bg-white rounded-2xl border border-bl-border p-4 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200" id="repo-init-badge">
+            Uninitialized
+          </span>
+          <h3 class="text-sm font-bold text-bl-ink" id="repo-init-heading">Initialize Your Demo Repository</h3>
+        </div>
+        <p class="text-xs text-bl-muted max-w-2xl" id="repo-init-help">
+          5 sample project files are preloaded, but BranchLite is not tracking them yet. Initializing creates <code class="font-mono text-bl-primary">.branchlite/</code> (objects, commits, branches, and HEAD).
+        </p>
+      </div>
+      <button id="btn-demo-init" type="button" onclick="initDemoRepo()" class="px-4 py-2.5 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shadow-sm transition-all active:scale-[0.98] shrink-0">
+        Initialize Repository (init)
+      </button>
+    </div>
+
+    <!-- Explicit Merge Conflict Resolution Card (shown only when conflict exists) -->
+    <div id="conflict-resolution-card" class="hidden bg-white rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-card space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-rose-100">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-rose-100 text-rose-800">
+            Merge Conflict Detected
+          </span>
+          <h3 class="text-sm font-bold text-bl-ink mt-1" id="conflict-summary-title">
+            Conflicting changes found — choose how to resolve each file
+          </h3>
+          <p class="text-xs text-bl-muted mt-0.5">
+            BranchLite safely paused the merge instead of overwriting your changes. Inspect the conflict markers below, pick a resolution or edit the file manually, then complete the merge commit.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="abortDemoMerge()" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-bl-ink">
+            Abort Merge
+          </button>
+          <button id="btn-complete-merge" type="button" onclick="completeDemoMerge()" class="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shadow-sm">
+            Complete Merge Commit
+          </button>
+        </div>
+      </div>
+
+      <div id="conflict-files-list" class="space-y-3"></div>
+    </div>
+
+    <!-- 3-Region Workspace Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT SIDEBAR: File Explorer -->
+      <aside id="tour-target-files" class="lg:col-span-3 bg-white rounded-2xl border border-bl-border shadow-card overflow-hidden flex flex-col">
+        <div class="p-3.5 border-b border-bl-border bg-bl-bg/70 flex items-center justify-between">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-bl-ink">Repository Files</h3>
+            <p class="text-[11px] text-bl-muted" id="files-count-label">0 files</p>
+          </div>
+          <button id="btn-toggle-add-file" type="button" onclick="toggleNewFileForm()" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-bl-tint hover:bg-bl-border/60 text-bl-primary border border-bl-border transition-colors">
+            + New File
+          </button>
+        </div>
+
+        <!-- Inline Add File Form -->
+        <div id="new-file-form" class="hidden p-3 border-b border-bl-border bg-bl-tint/40 space-y-2">
+          <input id="input-new-filename" type="text" placeholder="e.g. helper.cpp" class="w-full text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5 focus:outline-none focus:border-bl-primary" />
+          <div class="flex justify-end gap-1.5">
+            <button type="button" onclick="toggleNewFileForm()" class="px-2.5 py-1 text-[11px] font-medium text-bl-muted hover:text-bl-ink">Cancel</button>
+            <button type="button" onclick="createNewDemoFile()" class="px-3 py-1 text-[11px] font-semibold rounded-lg bg-bl-primary text-white hover:bg-bl-primaryHover">Create</button>
+          </div>
+        </div>
+
+        <ul id="demo-file-list" class="p-2.5 space-y-1 max-h-[380px] overflow-y-auto text-xs">
+          <!-- Populated dynamically -->
+        </ul>
+
+        <!-- Quick Legend -->
+        <div class="p-3 border-t border-bl-border bg-slate-50/70 text-[10px] text-bl-muted flex flex-wrap gap-2">
+          <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Staged</span>
+          <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">Modified</span>
+          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">Untracked</span>
+          <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">Conflict</span>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN: File Editor + Staging/Commit + Branch/Merge -->
+      <section class="lg:col-span-5 space-y-4">
+
+        <!-- File Editor Card -->
+        <div id="tour-target-editor" class="bg-white rounded-2xl border border-bl-border shadow-card overflow-hidden flex flex-col">
+          <div class="p-3.5 border-b border-bl-border bg-bl-bg/70 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono text-xs font-bold text-bl-ink truncate" id="editor-filename">Select a file</span>
+              <span id="editor-dirty-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">Unsaved</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="quickDiffCurrentFile()" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white hover:bg-bl-tint text-bl-ink border border-bl-border transition-colors">
+                View Diff
+              </button>
+              <button id="btn-save-file" type="button" onclick="saveCurrentDemoFile()" class="px-3 py-1 text-[11px] font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white shadow-xs transition-colors">
+                Save Changes
+              </button>
+            </div>
+          </div>
+          <textarea id="demo-code-editor" rows="11" spellcheck="false" class="w-full font-mono text-xs leading-relaxed p-3.5 text-bl-ink bg-white border-0 focus:ring-0 resize-y outline-none" placeholder="Select a file from the left sidebar to view and edit its contents..."></textarea>
+        </div>
+
+        <!-- Staging & Commit Card -->
+        <div id="tour-target-staging" class="bg-white rounded-2xl border border-bl-border shadow-card p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-bl-ink">Changes &amp; Staging Area</h3>
+              <p class="text-[11px] text-bl-muted">Stage modified files into <code class="font-mono text-bl-primary">.branchlite/index</code> before committing.</p>
+            </div>
+            <button id="btn-stage-all" type="button" onclick="stageDemoFile('.')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-bl-tint hover:bg-bl-border/60 text-bl-primary border border-bl-border transition-colors">
+              Stage All (.)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Unstaged / Working -->
+            <div class="bg-bl-bg/70 rounded-xl border border-bl-border p-2.5 space-y-1.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-bl-muted">Working Changes</div>
+              <div id="unstaged-list" class="space-y-1 max-h-28 overflow-y-auto text-xs"></div>
+            </div>
+
+            <!-- Staged -->
+            <div class="bg-emerald-50/40 rounded-xl border border-emerald-200 p-2.5 space-y-1.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 flex items-center justify-between">
+                <span>Staged Ready</span>
+                <span id="staged-count" class="font-mono">0</span>
+              </div>
+              <div id="staged-list" class="space-y-1 max-h-28 overflow-y-auto text-xs"></div>
+            </div>
+          </div>
+
+          <!-- Commit Box -->
+          <div id="tour-target-commit" class="pt-2 border-t border-bl-border space-y-2">
+            <label for="input-demo-commit-msg" class="block text-[11px] font-bold text-bl-ink">
+              Commit Staged Snapshot <span class="font-normal text-bl-muted">(branchlite commit -m)</span>
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="input-demo-commit-msg" type="text" placeholder="e.g. Add passing score threshold" class="flex-1 text-xs rounded-xl border border-bl-border bg-bl-bg/50 px-3 py-2 focus:outline-none focus:border-bl-primary" onkeydown="if(event.key==='Enter') commitDemoChanges()" />
+              <button id="btn-demo-commit" type="button" onclick="commitDemoChanges()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shadow-sm transition-colors shrink-0">
+                Commit
+              </button>
+              <button id="btn-demo-undo" type="button" onclick="resetLatestCommit()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-bl-ink border border-slate-200 transition-colors shrink-0" title="Undo latest commit pointer (keeps files)">
+                Undo Commit
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Branch Management & Merge Card -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Branch Card -->
+          <div id="tour-target-branches" class="bg-white rounded-2xl border border-bl-border shadow-card p-4 space-y-3">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-bl-ink">Branches</h3>
+              <p class="text-[11px] text-bl-muted">Isolate experiments safely.</p>
+            </div>
+            <div class="flex gap-1.5">
+              <input id="input-demo-branch" type="text" placeholder="feature-grading" class="flex-1 min-w-0 text-xs font-mono rounded-lg border border-bl-border bg-bl-bg/50 px-2.5 py-1.5 focus:outline-none focus:border-bl-primary" />
+              <button id="btn-create-branch" type="button" onclick="createDemoBranch()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white shrink-0">
+                Create
+              </button>
+            </div>
+            <div class="flex gap-1.5">
+              <select id="select-demo-checkout" class="flex-1 min-w-0 text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5 focus:outline-none focus:border-bl-primary"></select>
+              <button id="btn-checkout-branch" type="button" onclick="checkoutDemoBranch()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-bl-tint hover:bg-bl-border/60 text-bl-primary border border-bl-border shrink-0">
+                Checkout
+              </button>
+            </div>
+          </div>
+
+          <!-- Merge Card -->
+          <div id="tour-target-merge" class="bg-white rounded-2xl border border-bl-border shadow-card p-4 space-y-3">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-bl-ink">3-Way Merge</h3>
+              <p class="text-[11px] text-bl-muted">Combine another branch into current HEAD.</p>
+            </div>
+            <select id="select-demo-merge" class="w-full text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5 focus:outline-none focus:border-bl-primary"></select>
+            <button id="btn-merge-branch" type="button" onclick="mergeDemoBranch()" class="w-full py-2 text-xs font-semibold rounded-xl bg-bl-secondary hover:bg-bl-primary text-white shadow-sm transition-colors">
+              Merge into Active Branch
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Commit Graph, History Timeline, Diff Viewer -->
+      <section id="tour-target-graph" class="lg:col-span-4 bg-white rounded-2xl border border-bl-border shadow-card overflow-hidden flex flex-col">
+        <!-- Insight Tabs -->
+        <div class="p-2.5 border-b border-bl-border bg-bl-bg/70 flex items-center gap-1.5">
+          <button id="insight-tab-graph" type="button" onclick="switchInsightTab('graph')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-bl-primary shadow-xs border border-bl-border">
+            Commit Graph
+          </button>
+          <button id="insight-tab-history" type="button" onclick="switchInsightTab('history')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-bl-muted hover:text-bl-ink">
+            History
+          </button>
+          <button id="insight-tab-diff" type="button" onclick="switchInsightTab('diff')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-bl-muted hover:text-bl-ink">
+            Diff Viewer
+          </button>
+        </div>
+
+        <!-- Pane 1: Visual Commit Graph -->
+        <div id="insight-pane-graph" class="p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-bl-ink">Visual DAG</span>
+            <span id="graph-commit-count" class="font-mono text-[11px] text-bl-muted">0 commits</span>
+          </div>
+          <div id="demo-graph-container" class="bg-bl-bg rounded-xl border border-bl-border p-3 min-h-[300px] max-h-[420px] overflow-auto flex items-center justify-center">
+            <p class="text-xs text-bl-muted text-center">Initialize your repository and create commits to see the live commit graph.</p>
+          </div>
+          <div id="selected-commit-card" class="hidden bg-bl-tint/50 rounded-xl border border-bl-border p-3 text-xs space-y-1"></div>
+        </div>
+
+        <!-- Pane 2: Commit History Timeline -->
+        <div id="insight-pane-history" class="hidden p-4 space-y-3 max-h-[500px] overflow-y-auto">
+          <div id="demo-history-list" class="space-y-2.5 text-xs">
+            <p class="text-bl-muted text-center py-8">No commits recorded yet.</p>
+          </div>
+        </div>
+
+        <!-- Pane 3: Diff Viewer -->
+        <div id="insight-pane-diff" class="hidden p-4 space-y-3">
+          <div class="bg-bl-tint/40 rounded-xl border border-bl-border p-2.5 text-[11px] text-bl-muted">
+            <strong class="text-bl-ink">What is a diff?</strong> It shows exact line additions (<span class="text-emerald-700 font-semibold">+</span>) and deletions (<span class="text-rose-700 font-semibold">-</span>) between two snapshots.
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <select id="demo-diff-a" class="text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5"></select>
+            <select id="demo-diff-b" class="text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5"></select>
+          </div>
+          <button type="button" onclick="runDemoDiff()" class="w-full py-1.5 text-xs font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white">
+            Compare Revisions
+          </button>
+          <div id="demo-diff-output" class="space-y-2.5 max-h-[340px] overflow-y-auto text-xs">
+            <p class="text-bl-muted text-center py-6">Click Compare Revisions to inspect line changes.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- C++ Engine Output Strip -->
+    <section class="bg-white rounded-2xl border border-bl-border shadow-card px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-[#1E1B2E] text-white shrink-0">C++17 CLI</span>
+        <code id="demo-cli-output" class="font-mono text-bl-muted truncate">Ready — isolated demo session starting...</code>
+      </div>
+      <span class="text-[11px] font-mono text-bl-muted hidden sm:inline shrink-0">branchlite.exe</span>
+    </section>
+
+  </main>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- RESET DEMO CONFIRMATION MODAL                                       -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-[#1E1B2E]/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-bl-border shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="space-y-1">
+        <h3 class="text-base font-bold text-bl-ink">Reset Interactive Demo?</h3>
+        <p class="text-xs text-bl-muted leading-relaxed">
+          This will clear only your temporary demo session (commits, branches, and edits) and restore the 5 fresh uninitialized sample project files. Real user repositories are never affected.
+        </p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeResetModal()" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-bl-ink">Cancel</button>
+        <button id="btn-confirm-reset" type="button" onclick="confirmResetDemo()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white">Yes, Reset Demo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <!-- INTERACTIVE DEMO JAVASCRIPT CONTROLLER                              -->
+  <!-- ════════════════════════════════════════════════════════════════════ -->
+  <script>
+    (function () {
+      const STORAGE_KEY = 'bl_demo_session_id';
+      const TOUR_KEY = 'bl_demo_tour_step';
+
+      let demoSessionId = localStorage.getItem(STORAGE_KEY) || '';
+      let demoState = null;
+      let activeFilename = null;
+      let originalLoadedContent = '';
+      let activeInsightTab = 'graph';
+      let currentTourStep = 0;
+
+      const TOUR_STEPS = [
+        {
+          title: '1. Welcome to BranchLite',
+          desc: 'This is your private temporary demo repository powered by the real C++17 BranchLite engine. No account is required, and nothing affects real user repositories.',
+          target: null
+        },
+        {
+          title: '2. Initialize Your Repository',
+          desc: 'Click "Initialize Repository (init)" above. Initialization creates the hidden .branchlite/ directory for objects, commits, branches, and HEAD.',
+          target: 'tour-target-init'
+        },
+        {
+          title: '3. Explore the Sample Files',
+          desc: 'Browse the 5 preloaded C++ starter files (README.md, main.cpp, student.h, student.cpp, notes.txt) in the left sidebar.',
+          target: 'tour-target-files'
+        },
+        {
+          title: '4. Make a Change',
+          desc: 'Edit any file in the editor (for example, change the passing grade in student.cpp or add a note) and click "Save Changes".',
+          target: 'tour-target-editor'
+        },
+        {
+          title: '5. Stage Your Changes',
+          desc: 'Staging prepares selected changes in .branchlite/index before recording a snapshot. Click "+ Stage" next to a file or "Stage All (.)".',
+          target: 'tour-target-staging'
+        },
+        {
+          title: '6. Create Your First Commit',
+          desc: 'A commit captures an immutable snapshot of your staged files. Enter a clear commit message and click "Commit".',
+          target: 'tour-target-commit'
+        },
+        {
+          title: '7. Create a New Branch',
+          desc: 'Branches let you develop features independently without disturbing main. Create a branch like "feature-grading".',
+          target: 'tour-target-branches'
+        },
+        {
+          title: '8. Switch Between Branches',
+          desc: 'Select your new branch and click "Checkout", then edit a file, stage it, and commit on that branch.',
+          target: 'tour-target-branches'
+        },
+        {
+          title: '9. Merge Your Changes',
+          desc: 'Switch back to "main" and merge your feature branch. If both branches edited the same file differently, BranchLite highlights conflict markers for explicit resolution!',
+          target: 'tour-target-merge'
+        },
+        {
+          title: '10. Explore the Commit Graph',
+          desc: 'Inspect the live SVG commit graph, commit history timeline, and line-by-line Diff Viewer in the right panel.',
+          target: 'tour-target-graph'
+        }
+      ];
+
+      function escHtml(s) {
+        const d = document.createElement('div');
+        d.textContent = s == null ? '' : String(s);
+        return d.innerHTML;
+      }
+
+      function showBanner(msg, kind = 'info') {
+        const wrap = document.getElementById('status-banner');
+        const inner = document.getElementById('status-banner-inner');
+        const text = document.getElementById('status-banner-text');
+        const styles = {
+          success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+          error: 'bg-rose-50 text-rose-800 border-rose-200',
+          warning: 'bg-amber-50 text-amber-800 border-amber-200',
+          info: 'bg-bl-tint text-bl-primary border-bl-border'
+        };
+        inner.className = 'px-4 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-3 border ' + (styles[kind] || styles.info);
+        text.textContent = msg;
+        wrap.classList.remove('hidden');
+      }
+
+      window.hideBanner = function () {
+        document.getElementById('status-banner').classList.add('hidden');
+      };
+
+      function setCliOutput(msg) {
+        document.getElementById('demo-cli-output').textContent = msg;
+      }
+
+      function demoHeaders() {
+        const h = { 'Content-Type': 'application/json' };
+        if (demoSessionId) h['X-Demo-Session'] = demoSessionId;
+        return h;
+      }
+
+      async function apiCall(url, method = 'GET', body = null) {
+        const opts = { method, headers: demoHeaders() };
+        if (body !== null) opts.body = JSON.stringify(body);
+        const r = await fetch(url, opts);
+        const data = await r.json();
+        return { ok: r.ok, status: r.status, data };
+      }
+
+      async function ensureSession() {
+        if (demoSessionId) {
+          const res = await apiCall('/api/demo/session?session_id=' + encodeURIComponent(demoSessionId));
+          if (res.ok && res.data.success) {
+            renderDemoState(res.data.status);
+            await openInitialFile();
+            return;
+          }
+        }
+        const created = await apiCall('/api/demo/create', 'POST', {});
+        if (created.ok && created.data.success) {
+          demoSessionId = created.data.session_id;
+          localStorage.setItem(STORAGE_KEY, demoSessionId);
+          renderDemoState(created.data.status);
+          await openInitialFile();
+          setCliOutput('Created isolated demo session ' + demoSessionId.slice(0, 12) + '... (5 sample files preloaded)');
+        } else {
+          showBanner('Unable to initialize demo session. Please refresh.', 'error');
+        }
+      }
+
+      async function openInitialFile() {
+        const files = (demoState && demoState.workingFiles) || [];
+        if (files.length > 0) {
+          const preferred = files.includes('README.md') ? 'README.md' : files[0];
+          await window.openDemoFile(preferred);
+        }
+      }
+
+      function renderDemoState(st) {
+        if (!st) return;
+        demoState = st;
+
+        // Session badge
+        const sBadge = document.getElementById('demo-session-badge');
+        if (sBadge && st.session_id) sBadge.textContent = 'Session: ' + st.session_id.slice(0, 12);
+
+        // Branch pill & init card
+        const branchLabel = document.getElementById('branch-label');
+        const branchDot = document.getElementById('branch-dot');
+        const branchPill = document.getElementById('active-branch-pill');
+        const initCard = document.getElementById('tour-target-init');
+        const initBadge = document.getElementById('repo-init-badge');
+        const initHeading = document.getElementById('repo-init-heading');
+        const initHelp = document.getElementById('repo-init-help');
+        const initBtn = document.getElementById('btn-demo-init');
+
+        if (st.initialized) {
+          branchLabel.textContent = 'branch: ' + (st.currentBranch || 'main');
+          branchDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          branchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+          initBadge.textContent = 'Initialized';
+          initBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200';
+          initHeading.textContent = 'Repository Initialized (.branchlite active)';
+          initHelp.textContent = 'Version control tracking is active in this isolated demo repository.';
+          initBtn.disabled = true;
+          initBtn.textContent = 'Initialized';
+          initBtn.className = 'px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-bl-muted border border-slate-200 cursor-default shrink-0';
+        } else {
+          branchLabel.textContent = 'Not Initialized';
+          branchDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          branchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+          initBadge.textContent = 'Uninitialized';
+          initBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200';
+          initHeading.textContent = 'Initialize Your Demo Repository';
+          initHelp.innerHTML = '5 sample project files are preloaded, but BranchLite is not tracking them yet. Initializing creates <code class="font-mono text-bl-primary">.branchlite/</code> (objects, commits, branches, and HEAD).';
+          initBtn.disabled = false;
+          initBtn.textContent = 'Initialize Repository (init)';
+          initBtn.className = 'px-4 py-2.5 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shadow-sm transition-all active:scale-[0.98] shrink-0';
+        }
+
+        renderFileExplorer(st);
+        renderStagingLists(st);
+        renderBranchControls(st);
+        renderConflictCard(st);
+        renderCommitGraph(st);
+        renderCommitHistory(st);
+        populateDiffSelectors(st);
+      }
+
+      function renderFileExplorer(st) {
+        const list = document.getElementById('demo-file-list');
+        const files = st.workingFiles || [];
+        document.getElementById('files-count-label').textContent = files.length + (files.length === 1 ? ' file' : ' files');
+
+        if (files.length === 0) {
+          list.innerHTML = '<li class="text-center py-6 text-bl-muted">No files in workspace.</li>';
+          return;
+        }
+
+        const pillStyles = {
+          staged: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          modified: 'bg-amber-50 text-amber-700 border-amber-200',
+          untracked: 'bg-slate-100 text-slate-600 border-slate-200',
+          clean: 'bg-bl-tint text-bl-primary border-bl-border',
+          conflicted: 'bg-rose-50 text-rose-700 border-rose-200'
+        };
+
+        list.innerHTML = '';
+        files.forEach(fname => {
+          const fst = (st.fileStates && st.fileStates[fname]) || { status: 'untracked' };
+          const isSelected = fname === activeFilename;
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl cursor-pointer transition-colors ' +
+            (isSelected ? 'bg-bl-tint border border-bl-border font-semibold text-bl-primary' : 'hover:bg-slate-50 text-bl-ink border border-transparent');
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2 min-w-0 flex-1';
+          left.onclick = () => window.openDemoFile(fname);
+          left.innerHTML = `<span class="font-mono truncate">${escHtml(fname)}</span>`;
+
+          const right = document.createElement('div');
+          right.className = 'flex items-center gap-1.5 shrink-0';
+
+          const badge = document.createElement('span');
+          badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium border ' + (pillStyles[fst.status] || pillStyles.untracked);
+          badge.textContent = fst.status;
+          right.appendChild(badge);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Delete ' + fname;
+          delBtn.className = 'text-slate-400 hover:text-rose-600 px-1 font-bold';
+          delBtn.textContent = '×';
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            deleteDemoFile(fname);
+          };
+          right.appendChild(delBtn);
+
+          li.appendChild(left);
+          li.appendChild(right);
+          list.appendChild(li);
+        });
+      }
+
+      function renderStagingLists(st) {
+        const unstagedEl = document.getElementById('unstaged-list');
+        const stagedEl = document.getElementById('staged-list');
+        const staged = st.stagedFiles || [];
+        document.getElementById('staged-count').textContent = staged.length;
+
+        const working = st.workingFiles || [];
+        const candidates = working.filter(fname => {
+          const fst = (st.fileStates && st.fileStates[fname]) || { status: 'untracked' };
+          return fst.status !== 'clean' && fst.status !== 'staged';
+        });
+
+        if (candidates.length === 0) {
+          unstagedEl.innerHTML = '<p class="text-[11px] text-bl-muted py-2">No unstaged modifications.</p>';
+        } else {
+          unstagedEl.innerHTML = '';
+          candidates.forEach(fname => {
+            const fst = (st.fileStates && st.fileStates[fname]) || { status: 'untracked' };
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 bg-white px-2 py-1.5 rounded-lg border border-bl-border';
+            row.innerHTML = `<span class="font-mono truncate text-bl-ink">${escHtml(fname)} <span class="text-[10px] text-bl-muted">(${escHtml(fst.status)})</span></span>`;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-2 py-0.5 text-[10px] font-semibold rounded bg-bl-primary text-white hover:bg-bl-primaryHover shrink-0';
+            btn.textContent = '+ Stage';
+            btn.onclick = () => window.stageDemoFile(fname);
+            row.appendChild(btn);
+            unstagedEl.appendChild(row);
+          });
+        }
+
+        if (staged.length === 0) {
+          stagedEl.innerHTML = '<p class="text-[11px] text-emerald-700/70 py-2">Staging index is empty.</p>';
+        } else {
+          stagedEl.innerHTML = '';
+          staged.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 bg-white px-2 py-1.5 rounded-lg border border-emerald-200';
+            row.innerHTML = `<span class="font-mono truncate text-emerald-900">${escHtml(item.file)}</span>`;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-2 py-0.5 text-[10px] font-semibold rounded bg-slate-100 text-bl-muted hover:text-rose-700 shrink-0';
+            btn.textContent = 'Unstage';
+            btn.onclick = () => unstageDemoFile(item.file);
+            row.appendChild(btn);
+            stagedEl.appendChild(row);
+          });
+        }
+      }
+
+      function renderBranchControls(st) {
+        const selCheckout = document.getElementById('select-demo-checkout');
+        const selMerge = document.getElementById('select-demo-merge');
+        selCheckout.innerHTML = '';
+        selMerge.innerHTML = '';
+
+        const branches = st.branches || [];
+        if (branches.length === 0) {
+          selCheckout.innerHTML = '<option value="">No branches yet</option>';
+          selMerge.innerHTML = '<option value="">No other branches</option>';
+          return;
+        }
+
+        branches.forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = b.name;
+          opt.textContent = b.name + (b.name === st.currentBranch ? ' (current)' : '');
+          if (b.name === st.currentBranch) opt.selected = true;
+          selCheckout.appendChild(opt);
+
+          if (b.name !== st.currentBranch) {
+            const mOpt = document.createElement('option');
+            mOpt.value = b.name;
+            mOpt.textContent = b.name;
+            selMerge.appendChild(mOpt);
+          }
+        });
+
+        if (selMerge.options.length === 0) {
+          selMerge.innerHTML = '<option value="">Create another branch to merge</option>';
+        }
+      }
+
+      function renderConflictCard(st) {
+        const card = document.getElementById('conflict-resolution-card');
+        const list = document.getElementById('conflict-files-list');
+        const ms = st.mergeState;
+
+        if (!ms || !ms.in_progress) {
+          card.classList.add('hidden');
+          list.innerHTML = '';
+          return;
+        }
+
+        card.classList.remove('hidden');
+        document.getElementById('conflict-summary-title').textContent =
+          `Merging '${ms.source_branch}' into '${ms.target_branch}' — resolve conflicts explicitly`;
+
+        const conflicts = Object.values(ms.conflicts || {});
+        list.innerHTML = '';
+        conflicts.forEach(c => {
+          const box = document.createElement('div');
+          box.className = 'rounded-xl border border-rose-200 bg-rose-50/40 p-3.5 space-y-3';
+          box.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-bl-ink">${escHtml(c.filename)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${c.resolved ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  ${c.resolved ? 'Resolved & Staged' : 'Conflict Unresolved'}
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" class="btn-res-current px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white hover:bg-bl-tint text-bl-ink border border-bl-border">Keep Current (${escHtml(ms.target_branch)})</button>
+                <button type="button" class="btn-res-incoming px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white hover:bg-bl-tint text-bl-primary border border-bl-border">Accept Incoming (${escHtml(ms.source_branch)})</button>
+                <button type="button" class="btn-res-edit px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white">Open in Editor &amp; Resolve</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px] font-mono">
+              <div class="bg-white rounded-lg border border-bl-border p-2.5 overflow-auto max-h-36">
+                <div class="text-[10px] font-sans font-bold uppercase text-bl-muted mb-1">Current (${escHtml(ms.target_branch)})</div>
+                <pre class="whitespace-pre-wrap text-bl-ink">${escHtml(c.current)}</pre>
+              </div>
+              <div class="bg-white rounded-lg border border-bl-border p-2.5 overflow-auto max-h-36">
+                <div class="text-[10px] font-sans font-bold uppercase text-bl-primary mb-1">Incoming (${escHtml(ms.source_branch)})</div>
+                <pre class="whitespace-pre-wrap text-bl-ink">${escHtml(c.incoming)}</pre>
+              </div>
+            </div>
+          `;
+
+          box.querySelector('.btn-res-current').onclick = () => resolveConflict(c.filename, 'current');
+          box.querySelector('.btn-res-incoming').onclick = () => resolveConflict(c.filename, 'incoming');
+          box.querySelector('.btn-res-edit').onclick = async () => {
+            await window.openDemoFile(c.filename);
+            showBanner(`Edit '${c.filename}' to remove conflict markers (<<<<<<< / ======= / >>>>>>>), click Save Changes, then click Resolve From Editor or Stage.`, 'info');
+          };
+
+          if (!c.resolved) {
+            const customBtn = document.createElement('button');
+            customBtn.type = 'button';
+            customBtn.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white';
+            customBtn.textContent = 'Mark Editor Content Resolved';
+            customBtn.onclick = () => resolveConflictFromEditor(c.filename);
+            box.querySelector('.flex-wrap.items-center.gap-1\\.5').appendChild(customBtn);
+          }
+
+          list.appendChild(box);
+        });
+      }
+
+      function renderCommitGraph(st) {
+        const container = document.getElementById('demo-graph-container');
+        const commits = st.commits || [];
+        document.getElementById('graph-commit-count').textContent = commits.length + (commits.length === 1 ? ' commit' : ' commits');
+
+        if (!st.initialized) {
+          container.innerHTML = '<p class="text-xs text-bl-muted text-center">Repository not initialized yet. Click <strong>Initialize Repository</strong> above to begin.</p>';
+          return;
+        }
+        if (commits.length === 0) {
+          container.innerHTML = '<p class="text-xs text-bl-muted text-center">Initialized! Stage your files and create your first commit to render the DAG.</p>';
+          return;
+        }
+
+        // Map branch tips
+        const branchTips = {};
+        (st.branches || []).forEach(b => {
+          if (b.tip) {
+            branchTips[b.tip] = branchTips[b.tip] || [];
+            branchTips[b.tip].push(b.name);
+          }
+        });
+
+        // Order commits top-to-bottom (newest at top)
+        const nodeIndex = {};
+        commits.forEach((c, idx) => { nodeIndex[c.id] = idx; });
+
+        const rowH = 56;
+        const svgH = Math.max(160, commits.length * rowH + 30);
+        const svgW = 360;
+
+        let paths = '';
+        let nodes = '';
+
+        commits.forEach((c, idx) => {
+          const cx = 42;
+          const cy = 28 + idx * rowH;
+
+          // Edge to primary parent
+          if (c.parent && c.parent !== '-' && nodeIndex[c.parent] !== undefined) {
+            const py = 28 + nodeIndex[c.parent] * rowH;
+            paths += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${py}" stroke="#5B3CC4" stroke-width="2.5" stroke-linecap="round" />`;
+          }
+          // Edge to merge parent2
+          if (c.parent2 && c.parent2 !== '-' && nodeIndex[c.parent2] !== undefined) {
+            const p2y = 28 + nodeIndex[c.parent2] * rowH;
+            const ctrlX = cx + 38;
+            paths += `<path d="M ${cx} ${cy} C ${ctrlX} ${cy}, ${ctrlX} ${p2y}, ${cx} ${p2y}" stroke="#A78BFA" stroke-width="2.2" fill="none" stroke-dasharray="4 2" />`;
+          }
+
+          const isMerge = Boolean(c.parent2);
+          const fill = isMerge ? '#7955DB' : '#5B3CC4';
+          const shortId = c.id.slice(0, 7);
+          const labels = (branchTips[c.id] || []).map(b => b === st.currentBranch ? `* ${b}` : b).join(', ');
+
+          nodes += `
+            <g class="cursor-pointer demo-commit-node" data-commit-id="${escHtml(c.id)}">
+              <circle cx="${cx}" cy="${cy}" r="8" fill="${fill}" stroke="#FFFFFF" stroke-width="2.5" />
+              <text x="${cx + 18}" y="${cy - 3}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#5B3CC4">${escHtml(shortId)}</text>
+              ${labels ? `<text x="${cx + 76}" y="${cy - 3}" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#7955DB">[${escHtml(labels)}]</text>` : ''}
+              <text x="${cx + 18}" y="${cy + 13}" font-family="Inter, sans-serif" font-size="11" fill="#1E1B2E">${escHtml((c.message || '').slice(0, 38))}</text>
+            </g>
+          `;
+        });
+
+        container.innerHTML = `<svg viewBox="0 0 ${svgW} ${svgH}" class="w-full" style="min-height:${svgH}px">${paths}${nodes}</svg>`;
+        container.querySelectorAll('.demo-commit-node').forEach(el => {
+          el.addEventListener('click', () => {
+            const cid = el.getAttribute('data-commit-id');
+            const commit = commits.find(x => x.id === cid);
+            if (!commit) return;
+            const card = document.getElementById('selected-commit-card');
+            card.classList.remove('hidden');
+            card.innerHTML = `
+              <div class="flex items-center justify-between font-mono">
+                <span class="font-bold text-bl-primary">Commit ${escHtml(commit.id.slice(0, 10))}</span>
+                <span class="text-[10px] text-bl-muted">${escHtml(commit.time)}</span>
+              </div>
+              <p class="font-semibold text-bl-ink">${escHtml(commit.message)}</p>
+              <p class="text-[11px] font-mono text-bl-muted">Parent: ${escHtml(commit.parent === '-' ? 'Root' : commit.parent.slice(0, 8))}${commit.parent2 ? ' + ' + escHtml(commit.parent2.slice(0, 8)) : ''}</p>
+              <p class="text-[11px] text-bl-muted">Files (${commit.files.length}): ${commit.files.map(f => escHtml(f.file)).join(', ')}</p>
+            `;
+          });
+        });
+      }
+
+      function renderCommitHistory(st) {
+        const list = document.getElementById('demo-history-list');
+        const commits = st.commits || [];
+        if (commits.length === 0) {
+          list.innerHTML = '<p class="text-bl-muted text-center py-8">No commits recorded yet.</p>';
+          return;
+        }
+        list.innerHTML = '';
+        commits.forEach(c => {
+          const item = document.createElement('div');
+          item.className = 'p-3 rounded-xl border border-bl-border bg-bl-bg/50 space-y-1';
+          item.innerHTML = `
+            <div class="flex items-center justify-between gap-2 font-mono">
+              <span class="text-[11px] font-bold text-bl-primary">${escHtml(c.id.slice(0, 8))}</span>
+              <span class="text-[10px] text-bl-muted">${escHtml(c.time)}</span>
+            </div>
+            <p class="font-semibold text-bl-ink">${escHtml(c.message)}</p>
+            <div class="text-[10px] font-mono text-bl-muted">
+              Parent: ${escHtml(c.parent === '-' ? 'None (Root)' : c.parent.slice(0, 8))}${c.parent2 ? ' · Merge Parent: ' + escHtml(c.parent2.slice(0, 8)) : ''}
+            </div>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      function populateDiffSelectors(st) {
+        const selA = document.getElementById('demo-diff-a');
+        const selB = document.getElementById('demo-diff-b');
+        const prevA = selA.value;
+        const prevB = selB.value;
+
+        const opts = [
+          { v: 'commit:HEAD', t: 'HEAD (Latest Commit)' },
+          { v: 'staged:', t: 'Staging Area' },
+          { v: 'working:', t: 'Working Directory' }
+        ];
+        (st.branches || []).forEach(b => opts.push({ v: 'branch:' + b.name, t: 'Branch: ' + b.name }));
+        (st.commits || []).forEach(c => opts.push({ v: 'commit:' + c.id, t: 'Commit: ' + c.id.slice(0, 7) + ' - ' + c.message.slice(0, 18) }));
+
+        selA.innerHTML = '';
+        selB.innerHTML = '';
+        opts.forEach(o => {
+          const oa = document.createElement('option');
+          oa.value = o.v; oa.textContent = o.t;
+          selA.appendChild(oa);
+          const ob = document.createElement('option');
+          ob.value = o.v; ob.textContent = o.t;
+          selB.appendChild(ob);
+        });
+
+        selA.value = prevA || 'commit:HEAD';
+        selB.value = prevB || 'working:';
+      }
+
+      // ─── ACTIONS ────────────────────────────────────────────
+      window.openDemoFile = async function (filename) {
+        const res = await apiCall(`/api/demo/file?session_id=${encodeURIComponent(demoSessionId)}&file=${encodeURIComponent(filename)}`);
+        if (!res.ok || !res.data.success) {
+          showBanner(res.data.error || 'Could not load file.', 'error');
+          return;
+        }
+        activeFilename = res.data.filename;
+        originalLoadedContent = res.data.content;
+        document.getElementById('editor-filename').textContent = activeFilename;
+        document.getElementById('demo-code-editor').value = originalLoadedContent;
+        document.getElementById('editor-dirty-badge').classList.add('hidden');
+        if (demoState) renderFileExplorer(demoState);
+      };
+
+      document.getElementById('demo-code-editor').addEventListener('input', function () {
+        const dirty = this.value !== originalLoadedContent;
+        document.getElementById('editor-dirty-badge').classList.toggle('hidden', !dirty);
+      });
+
+      window.saveCurrentDemoFile = async function () {
+        if (!activeFilename) return showBanner('Select a file first.', 'warning');
+        const content = document.getElementById('demo-code-editor').value;
+        const res = await apiCall('/api/demo/file', 'POST', {
+          session_id: demoSessionId,
+          filename: activeFilename,
+          content
+        });
+        if (res.ok && res.data.success) {
+          originalLoadedContent = content;
+          document.getElementById('editor-dirty-badge').classList.add('hidden');
+          renderDemoState(res.data.status);
+          showBanner(`Saved changes to '${activeFilename}'. Stage it to include in your next commit.`, 'success');
+          setCliOutput(`Saved ${activeFilename} (${content.length} chars)`);
+        } else {
+          showBanner(res.data.error || 'Failed to save file.', 'error');
+        }
+      };
+
+      window.toggleNewFileForm = function () {
+        document.getElementById('new-file-form').classList.toggle('hidden');
+      };
+
+      window.createNewDemoFile = async function () {
+        const fname = document.getElementById('input-new-filename').value.trim();
+        if (!fname) return showBanner('Enter a valid filename.', 'warning');
+        const res = await apiCall('/api/demo/file', 'POST', {
+          session_id: demoSessionId,
+          filename: fname,
+          content: `// ${fname}\n`
+        });
+        if (res.ok && res.data.success) {
+          document.getElementById('input-new-filename').value = '';
+          window.toggleNewFileForm();
+          renderDemoState(res.data.status);
+          await window.openDemoFile(res.data.filename);
+          showBanner(`Created '${res.data.filename}' in demo repository.`, 'success');
+        } else {
+          showBanner(res.data.error || 'Could not create file.', 'error');
+        }
+      };
+
+      async function deleteDemoFile(filename) {
+        if (!confirm(`Delete '${filename}' from your demo workspace?`)) return;
+        const res = await apiCall('/api/demo/file/delete', 'POST', {
+          session_id: demoSessionId,
+          filename
+        });
+        if (res.ok && res.data.success) {
+          if (activeFilename === filename) {
+            activeFilename = null;
+            document.getElementById('editor-filename').textContent = 'Select a file';
+            document.getElementById('demo-code-editor').value = '';
+          }
+          renderDemoState(res.data.status);
+          showBanner(res.data.message, 'info');
+        } else {
+          showBanner(res.data.error || 'Delete failed.', 'error');
+        }
+      }
+
+      window.initDemoRepo = async function () {
+        const res = await apiCall('/api/demo/init', 'POST', { session_id: demoSessionId });
+        if (res.data.status) renderDemoState(res.data.status);
+        if (res.data.success) {
+          showBanner('Repository initialized! .branchlite/ created with main branch.', 'success');
+          setCliOutput(res.data.stdout || 'Initialized empty BranchLite repository');
+        } else {
+          showBanner(res.data.stderr || res.data.error || 'Initialization failed.', 'error');
+          setCliOutput(res.data.stderr || res.data.error || 'Init error');
+        }
+      };
+
+      window.stageDemoFile = async function (target) {
+        const res = await apiCall('/api/demo/add', 'POST', {
+          session_id: demoSessionId,
+          filename: target
+        });
+        if (res.data.status) renderDemoState(res.data.status);
+        if (res.data.success) {
+          showBanner(target === '.' ? 'Staged all workspace files into .branchlite/index.' : `Staged '${target}' into .branchlite/index.`, 'success');
+          setCliOutput(`$ branchlite add ${target} -> OK`);
+        } else {
+          showBanner(res.data.stderr || res.data.error || 'Could not stage file.', 'error');
+          setCliOutput(res.data.stderr || res.data.error || 'Stage error');
+        }
+      };
+
+      async function unstageDemoFile(filename) {
+        const res = await apiCall('/api/demo/unstage', 'POST', { session_id: demoSessionId, filename });
+        if (res.data.status) renderDemoState(res.data.status);
+        showBanner(res.data.message || `Unstaged ${filename}`, 'info');
+      }
+
+      window.commitDemoChanges = async function () {
+        const msgInput = document.getElementById('input-demo-commit-msg');
+        const msg = msgInput.value.trim();
+        if (!msg) return showBanner('Please enter a commit message.', 'warning');
+
+        const res = await apiCall('/api/demo/commit', 'POST', {
+          session_id: demoSessionId,
+          message: msg
+        });
+        if (res.data.status) renderDemoState(res.data.status);
+        if (res.data.success) {
+          msgInput.value = '';
+          showBanner('Commit recorded! Inspect it in the Commit Graph.', 'success');
+          setCliOutput((res.data.stdout || '').trim() || 'Commit created');
+        } else {
+          showBanner(res.data.stderr || res.data.error || 'Commit failed.', 'error');
+          setCliOutput((res.data.stderr || res.data.error || 'Commit failed').trim());
+        }
+      };
+
+      window.resetLatestCommit = async function () {
+        if (!confirm('Move the active branch pointer back to the parent commit? Working files are preserved.')) return;
+        const res = await apiCall('/api/demo/reset_commit', 'POST', { session_id: demoSessionId });
+        if (res.data.status) renderDemoState(res.data.status);
+        if (res.ok && res.data.success) {
+          showBanner('Moved branch pointer back to parent commit (working files preserved).', 'success');
+          setCliOutput((res.data.stdout || '').trim() || 'branchlite reset -> OK');
+        } else {
+          showBanner(res.data.stderr || res.data.error || 'Could not undo commit.', 'error');
+        }
+      };
+
+      window.createDemoBranch = async function () {
+        const inp = document.getElementById('input-demo-branch');
+        const name = inp.value.trim();
+        if (!name) return showBanner('Enter a branch name first.', 'warning');
+        const res = await apiCall('/api/demo/branch', 'POST', { session_id: demoSessionId, name });
+        if (res.data.status) renderDemoState(res.data.status);
+        if (res.data.success) {
+          inp.value = '';
+          showBanner(`Created branch '${name}'. Switch to it with Checkout.`, 'success');
+          setCliOutput((res.data.stdout || '').trim() || `Created branch ${name}`);
+        } else {
+          showBanner(res.data.stderr || res.data.error || 'Could not create branch.', 'error');
+        }
+      };
+
+      window.checkoutDemoBranch = async function () {
+        const branch = document.getElementById('select-demo-checkout').value;
+        if (!branch) return showBanner('Select a branch to checkout.', 'warning');
+        const res = await apiCall('/api/demo/checkout', 'POST', { session_id: demoSessionId, branch });
+        if (res.data.status) renderDemoState(res.data.status);
+        if (res.data.success) {
+          if (activeFilename && res.data.status.workingFiles.includes(activeFilename)) {
+            await window.openDemoFile(activeFilename);
+          } else {
+            await openInitialFile();
+          }
+          showBanner(`Switched active branch to '${branch}'.`, 'success');
+          setCliOutput((res.data.stdout || '').trim() || `Switched to ${branch}`);
+        } else {
+          showBanner(res.data.stderr || res.data.error || 'Checkout failed.', 'error');
+        }
+      };
+
+      window.mergeDemoBranch = async function () {
+        const branch = document.getElementById('select-demo-merge').value;
+        if (!branch) return showBanner('Create and select another branch to merge.', 'warning');
+        const res = await apiCall('/api/demo/merge', 'POST', { session_id: demoSessionId, branch });
+        if (res.data.status) renderDemoState(res.data.status);
+
+        if (res.data.conflict) {
+          showBanner(res.data.message, 'warning');
+          setCliOutput('CONFLICT: Merge paused — explicit resolution required.');
+          if (activeFilename && res.data.status.workingFiles.includes(activeFilename)) {
+            await window.openDemoFile(activeFilename);
+          }
+        } else if (res.data.success) {
+          if (activeFilename && res.data.status.workingFiles.includes(activeFilename)) {
+            await window.openDemoFile(activeFilename);
+          }
+          showBanner(`Merged '${branch}' cleanly!`, 'success');
+          setCliOutput((res.data.stdout || '').trim() || `Merged ${branch}`);
+        } else {
+          showBanner(res.data.stderr || res.data.error || 'Merge failed.', 'error');
+        }
+      };
+
+      async function resolveConflict(filename, strategy) {
+        const res = await apiCall('/api/demo/merge/resolve', 'POST', {
+          session_id: demoSessionId,
+          filename,
+          strategy
+        });
+        if (res.data.status) renderDemoState(res.data.status);
+        if (res.ok && res.data.success) {
+          if (activeFilename === filename) await window.openDemoFile(filename);
+          showBanner(res.data.message, 'success');
+        } else {
+          showBanner(res.data.error || 'Resolution failed.', 'error');
+        }
+      }
+
+      async function resolveConflictFromEditor(filename) {
+        if (activeFilename !== filename) {
+          await window.openDemoFile(filename);
+          return showBanner(`Opened '${filename}'. Remove conflict markers in the editor and click again.`, 'info');
+        }
+        const content = document.getElementById('demo-code-editor').value;
+        const res = await apiCall('/api/demo/merge/resolve', 'POST', {
+          session_id: demoSessionId,
+          filename,
+          strategy: 'custom',
+          content
+        });
+        if (res.data.status) renderDemoState(res.data.status);
+        if (res.ok && res.data.success) {
+          originalLoadedContent = content;
+          document.getElementById('editor-dirty-badge').classList.add('hidden');
+          showBanner(res.data.message, 'success');
+        } else {
+          showBanner(res.data.error || 'Resolution failed.', 'error');
+        }
+      }
+
+      window.completeDemoMerge = async function () {
+        const res = await apiCall('/api/demo/merge/complete', 'POST', { session_id: demoSessionId });
+        if (res.data.status) renderDemoState(res.data.status);
+        if (res.ok && res.data.success) {
+          showBanner('Merge conflicts resolved and commit recorded!', 'success');
+          setCliOutput((res.data.stdout || '').trim() || 'Merge commit completed');
+        } else {
+          showBanner(res.data.error || res.data.stderr || 'Could not complete merge.', 'error');
+        }
+      };
+
+      window.abortDemoMerge = async function () {
+        const res = await apiCall('/api/demo/merge/abort', 'POST', { session_id: demoSessionId });
+        if (res.data.status) renderDemoState(res.data.status);
+        if (activeFilename) await window.openDemoFile(activeFilename);
+        showBanner('Merge aborted and files restored to HEAD.', 'info');
+      };
+
+      window.switchInsightTab = function (tab) {
+        activeInsightTab = tab;
+        ['graph', 'history', 'diff'].forEach(t => {
+          const btn = document.getElementById(`insight-tab-${t}`);
+          const pane = document.getElementById(`insight-pane-${t}`);
+          if (t === tab) {
+            btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-bl-primary shadow-xs border border-bl-border';
+            pane.classList.remove('hidden');
+          } else {
+            btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-bl-muted hover:text-bl-ink';
+            pane.classList.add('hidden');
+          }
+        });
+      };
+
+      window.quickDiffCurrentFile = function () {
+        window.switchInsightTab('diff');
+        window.runDemoDiff(activeFilename);
+      };
+
+      window.runDemoDiff = async function (targetFile = null) {
+        const valA = document.getElementById('demo-diff-a').value || 'commit:HEAD';
+        const valB = document.getElementById('demo-diff-b').value || 'working:';
+        const [aType, aId] = valA.split(':', 2);
+        const [bType, bId] = valB.split(':', 2);
+
+        let url = `/api/demo/diff?session_id=${encodeURIComponent(demoSessionId)}&a_type=${encodeURIComponent(aType)}&a_id=${encodeURIComponent(aId || '')}&b_type=${encodeURIComponent(bType)}&b_id=${encodeURIComponent(bId || '')}`;
+        if (targetFile) url += `&file=${encodeURIComponent(targetFile)}`;
+
+        const res = await apiCall(url);
+        const out = document.getElementById('demo-diff-output');
+        if (!res.ok || !res.data.success) {
+          out.innerHTML = `<p class="text-rose-600 py-4">${escHtml(res.data.error || 'Diff error')}</p>`;
+          return;
+        }
+
+        const files = res.data.files || [];
+        if (files.length === 0) {
+          out.innerHTML = '<p class="text-bl-muted text-center py-6">No differences between selected revisions.</p>';
+          return;
+        }
+
+        out.innerHTML = '';
+        files.forEach(f => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-bl-border overflow-hidden';
+          let rows = '';
+          f.chunks.forEach(ch => {
+            const cls = ch.type === 'add' ? 'diff-row-add' : ch.type === 'del' ? 'diff-row-del' : 'diff-row-same';
+            const prefix = ch.type === 'add' ? '+' : ch.type === 'del' ? '-' : ' ';
+            rows += `<div class="${cls} px-2 py-0.5 font-mono text-[11px] whitespace-pre-wrap">${prefix} ${escHtml(ch.line)}</div>`;
+          });
+          card.innerHTML = `
+            <div class="px-3 py-2 bg-bl-bg border-b border-bl-border flex items-center justify-between">
+              <span class="font-mono font-bold text-bl-ink">${escHtml(f.filename)}</span>
+              <span class="font-mono text-[10px] text-bl-muted">+${f.stats.added} / -${f.stats.deleted}</span>
+            </div>
+            <div class="max-h-56 overflow-y-auto">${rows}</div>
+          `;
+          out.appendChild(card);
+        });
+      };
+
+      // ─── RESET MODAL ────────────────────────────────────────
+      window.openResetModal = function () {
+        document.getElementById('reset-modal').classList.remove('hidden');
+      };
+      window.closeResetModal = function () {
+        document.getElementById('reset-modal').classList.add('hidden');
+      };
+      window.confirmResetDemo = async function () {
+        window.closeResetModal();
+        const res = await apiCall('/api/demo/reset', 'POST', { session_id: demoSessionId });
+        if (res.ok && res.data.success) {
+          renderDemoState(res.data.status);
+          await openInitialFile();
+          showBanner('Demo reset! Your temporary workspace has 5 fresh sample files.', 'success');
+          setCliOutput('Demo session reset to clean uninitialized state.');
+        } else {
+          showBanner(res.data.error || 'Reset failed.', 'error');
+        }
+      };
+
+      // ─── GUIDED TOUR CONTROLS ───────────────────────────────
+      function clearTourHighlights() {
+        document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+      }
+
+      function renderTourStep() {
+        const banner = document.getElementById('guided-tour-banner');
+        const step = TOUR_STEPS[currentTourStep];
+        document.getElementById('tour-step-badge').textContent = `Step ${currentTourStep + 1} / ${TOUR_STEPS.length}`;
+        document.getElementById('tour-step-title').textContent = step.title;
+        document.getElementById('tour-step-desc').textContent = step.desc;
+
+        document.getElementById('btn-tour-prev').disabled = currentTourStep === 0;
+        const nextBtn = document.getElementById('btn-tour-next');
+        nextBtn.textContent = currentTourStep === TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
+
+        clearTourHighlights();
+        if (step.target && !banner.classList.contains('hidden')) {
+          const el = document.getElementById(step.target);
+          if (el) el.classList.add('tour-highlight');
+        }
+      }
+
+      window.nextTourStep = function () {
+        if (currentTourStep < TOUR_STEPS.length - 1) {
+          currentTourStep += 1;
+          renderTourStep();
+        } else {
+          window.skipTour();
+        }
+      };
+
+      window.prevTourStep = function () {
+        if (currentTourStep > 0) {
+          currentTourStep -= 1;
+          renderTourStep();
+        }
+      };
+
+      window.skipTour = function () {
+        document.getElementById('guided-tour-banner').classList.add('hidden');
+        clearTourHighlights();
+        localStorage.setItem(TOUR_KEY, 'skipped');
+      };
+
+      window.restartTour = function () {
+        currentTourStep = 0;
+        localStorage.removeItem(TOUR_KEY);
+        document.getElementById('guided-tour-banner').classList.remove('hidden');
+        renderTourStep();
+      };
+
+      // Initialize on page load
+      if (localStorage.getItem(TOUR_KEY) === 'skipped') {
+        document.getElementById('guided-tour-banner').classList.add('hidden');
+      } else {
+        renderTourStep();
+      }
+      ensureSession();
+    })();
+  </script>
+</body>
+</html>

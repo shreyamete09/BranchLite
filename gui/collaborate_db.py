@@ -1,19 +1,36 @@
 import sqlite3
 import os
+import re
 import hashlib
 import secrets
 import datetime
+import subprocess
+import shutil
 from pathlib import Path
 
 # Paths
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "collab_data"
 STORAGE_DIR = DATA_DIR / "storage"
+REPOS_DIR = DATA_DIR / "repos"
+DEMO_DIR = DATA_DIR / "demo_sessions"
 DB_PATH = DATA_DIR / "collaborate.db"
+
+def get_branchlite_exe() -> Path:
+    if os.name == 'nt':
+        exe = BASE_DIR / "branchlite.exe"
+        if exe.exists():
+            return exe
+    exe = BASE_DIR / "branchlite"
+    if exe.exists():
+        return exe
+    return BASE_DIR / "branchlite.exe"
 
 def get_db():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+    REPOS_DIR.mkdir(parents=True, exist_ok=True)
+    DEMO_DIR.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
@@ -69,6 +86,7 @@ def init_db():
         owner_id TEXT NOT NULL,
         name TEXT NOT NULL,
         description TEXT DEFAULT '',
+        storage_path TEXT,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
@@ -132,6 +150,16 @@ def init_db():
         FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE SET NULL
     );
     """)
+
+    # Safe schema migration for existing databases: ensure storage_path column exists
+    columns = [row["name"] for row in conn.execute("PRAGMA table_info(repositories)").fetchall()]
+    if "storage_path" not in columns:
+        conn.execute("ALTER TABLE repositories ADD COLUMN storage_path TEXT")
+
+    # Add performance indexes
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_repositories_owner ON repositories(owner_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_files_repo ON files(repo_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)")
 
     conn.commit()
     conn.close()
@@ -474,17 +502,129 @@ def remove_friend(user_id: str, friend_id: str):
     return {"success": True, "message": "Friend removed."}
 
 # Repositories & File Management
-def create_repository(owner_id: str, name: str, description: str = ""):
-    repo_id = f"repo_{secrets.token_hex(6)}"
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+def is_safe_identifier(val: str) -> bool:
+    if not val or not isinstance(val, str):
+        return False
+    return bool(re.match(r'^[a-zA-Z0-9_-]{1,64}$', val))
+
+def is_safe_repo_name(name: str) -> bool:
+    if not name or not isinstance(name, str):
+        return False
+    name = name.strip()
+    if len(name) < 1 or len(name) > 64:
+        return False
+    if name in ('.', '..') or name.startswith('.'):
+        return False
+    return bool(re.match(r'^[a-zA-Z0-9_.-]+$', name))
+
+def get_repo_storage_dir(owner_id: str, repo_id: str) -> Path:
+    if not is_safe_identifier(owner_id):
+        raise ValueError(f"Invalid owner_id: '{owner_id}'")
+    if not is_safe_identifier(repo_id):
+        raise ValueError(f"Invalid repo_id: '{repo_id}'")
+    
+    target_dir = (REPOS_DIR / owner_id / repo_id).resolve()
+    base_resolved = REPOS_DIR.resolve()
+    
+    try:
+        target_dir.relative_to(base_resolved)
+    except ValueError:
+        raise PermissionError("Path traversal attempt detected.")
+    return target_dir
+
+def create_repository(owner_id: str, name: str, description: str = "", init_readme: bool = True):
+    name = name.strip()
+    if not is_safe_repo_name(name):
+        raise ValueError("Invalid repository name. Use letters, numbers, hyphens, and underscores (1-64 characters).")
+    
     conn = get_db()
+    existing = conn.execute("SELECT id FROM repositories WHERE owner_id = ? AND name = ?", (owner_id, name)).fetchone()
+    if existing:
+        conn.close()
+        raise ValueError(f"A repository named '{name}' already exists.")
+
+    repo_id = f"repo_{secrets.token_hex(6)}"
+    repo_dir = get_repo_storage_dir(owner_id, repo_id)
+    repo_dir.mkdir(parents=True, exist_ok=True)
+
+    # Initialize .branchlite inside this dedicated repository folder using C++ engine if available
+    exe = get_branchlite_exe()
+    init_done = False
+    if exe.exists():
+        try:
+            p = subprocess.run([str(exe), "init"], cwd=str(repo_dir), capture_output=True, text=True, timeout=10)
+            if p.returncode == 0:
+                init_done = True
+        except Exception:
+            init_done = False
+
+    if not init_done:
+        # Fallback directory structure
+        vcs_dir = repo_dir / ".branchlite"
+        (vcs_dir / "branches").mkdir(parents=True, exist_ok=True)
+        (vcs_dir / "commits").mkdir(parents=True, exist_ok=True)
+        (vcs_dir / "objects").mkdir(parents=True, exist_ok=True)
+        (vcs_dir / "HEAD").write_text("main\n", encoding="utf-8")
+        (vcs_dir / "branches" / "main").write_text("", encoding="utf-8")
+        (vcs_dir / "index").write_text("", encoding="utf-8")
+
+    if init_readme:
+        readme = repo_dir / "README.md"
+        if not readme.exists():
+            readme.write_text(f"# {name}\n\n{description or 'A lightweight BranchLite repository.'}\n", encoding="utf-8")
+
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    rel_path = f"repos/{owner_id}/{repo_id}"
+
     conn.execute("""
-        INSERT INTO repositories (id, owner_id, name, description, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (repo_id, owner_id, name.strip(), description.strip(), now, now))
+        INSERT INTO repositories (id, owner_id, name, description, storage_path, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, (repo_id, owner_id, name, description.strip(), rel_path, now, now))
     conn.commit()
     conn.close()
-    return {"id": repo_id, "name": name, "description": description, "created_at": now}
+    return {
+        "id": repo_id,
+        "owner_id": owner_id,
+        "name": name,
+        "description": description,
+        "storage_path": rel_path,
+        "created_at": now,
+        "updated_at": now
+    }
+
+def get_repository(repo_id: str):
+    if not is_safe_identifier(repo_id):
+        return None
+    conn = get_db()
+    row = conn.execute("SELECT * FROM repositories WHERE id = ?", (repo_id,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+def verify_repository_access(user_id: str, repo_id: str, required_permission: str = "read") -> dict:
+    repo = get_repository(repo_id)
+    if not repo:
+        raise FileNotFoundError(f"Repository '{repo_id}' not found.")
+    
+    if repo["owner_id"] == user_id:
+        return repo
+    
+    raise PermissionError("Access denied: You do not have permission to access this repository.")
+
+def delete_repository(user_id: str, repo_id: str) -> dict:
+    repo = verify_repository_access(user_id, repo_id, required_permission="admin")
+    if repo["owner_id"] != user_id:
+        raise PermissionError("Only the repository owner can delete this repository.")
+    
+    repo_dir = get_repo_storage_dir(user_id, repo_id)
+    if repo_dir.exists():
+        shutil.rmtree(repo_dir, ignore_errors=True)
+    
+    conn = get_db()
+    conn.execute("DELETE FROM files WHERE repo_id = ?", (repo_id,))
+    conn.execute("DELETE FROM repositories WHERE id = ?", (repo_id,))
+    conn.commit()
+    conn.close()
+    return {"success": True, "message": f"Repository '{repo['name']}' deleted successfully."}
 
 def get_user_repositories(owner_id: str):
     conn = get_db()
@@ -497,7 +637,20 @@ def get_user_repositories(owner_id: str):
         ORDER BY r.updated_at DESC
     """, (owner_id,)).fetchall()
     conn.close()
-    return [dict(r) for r in rows]
+    results = []
+    for r in rows:
+        d = dict(r)
+        try:
+            rdir = get_repo_storage_dir(r["owner_id"], r["id"])
+            if rdir.exists():
+                disk_files = [f.name for f in rdir.iterdir() if f.is_file() and f.name != ".branchlite"]
+                d["disk_file_count"] = len(disk_files)
+            else:
+                d["disk_file_count"] = 0
+        except Exception:
+            d["disk_file_count"] = 0
+        results.append(d)
+    return results
 
 def publish_file(owner_id: str, filename: str, content: str, repo_id: str = None):
     filename = Path(filename).name
