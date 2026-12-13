@@ -60,10 +60,60 @@ def run_tests():
 
     db.init_db()
 
-    # 1. GET /demo opens without login
+    # 1. GET /demo opens without login and displays the redesigned video tutorial landing + practice tabs
     st, page = call_api("GET", "/demo")
-    assert st == 200 and "BranchLite Interactive Demo" in page.get("raw", "")
-    print("✓ 1. GET /demo opens without authentication.")
+    raw_demo = page.get("raw", "")
+    assert st == 200 and "BranchLite Interactive Demo" in raw_demo
+    assert "Learn BranchLite in Minutes" in raw_demo
+    assert "Start Practicing" in raw_demo
+    assert "Video Chapters" in raw_demo
+    assert "Save &amp; Commit" in raw_demo and "Branches &amp; Merge" in raw_demo and "History &amp; Graph" in raw_demo
+    print("✓ 1. GET /demo opens without authentication and serves redesigned landing + practice mode.")
+
+    # 1b. Media status & HTTP Range delivery checks
+    st, m_status = call_api("GET", "/api/demo/media_status")
+    assert st == 200 and m_status.get("success") and m_status.get("has_video") is True
+    assert m_status.get("video_url") == "/demo/assets/tutorial.mp4"
+    assert m_status.get("captions_url") == "/demo/assets/tutorial.vtt"
+
+    # Range request test on tutorial.vtt & tutorial.mp4
+    w_rng = io.BytesIO()
+    h_rng = {}
+    st_rng = {"c": 200}
+    hdl = BranchLiteHandler.__new__(BranchLiteHandler)
+    hdl.rfile = io.BytesIO(b"")
+    hdl.wfile = w_rng
+    hdl.path = "/demo/assets/tutorial.vtt"
+    hdl.command = "GET"
+    hdl.headers = {"Range": "bytes=0-15"}
+    hdl.send_response = lambda c, m=None: st_rng.__setitem__("c", c)
+    hdl.send_header = lambda k, v: h_rng.__setitem__(k, v)
+    hdl.end_headers = lambda: None
+    hdl.send_error = lambda c, m=None, e=None: st_rng.__setitem__("c", c)
+    hdl.do_GET()
+    assert st_rng["c"] == 206 and len(w_rng.getvalue()) == 16 and h_rng.get("Accept-Ranges") == "bytes"
+
+    w_mp4 = io.BytesIO()
+    h_mp4 = {}
+    st_mp4 = {"c": 200}
+    hdl_m = BranchLiteHandler.__new__(BranchLiteHandler)
+    hdl_m.rfile = io.BytesIO(b"")
+    hdl_m.wfile = w_mp4
+    hdl_m.path = "/demo/assets/tutorial.mp4"
+    hdl_m.command = "GET"
+    hdl_m.headers = {"Range": "bytes=0-1023"}
+    hdl_m.send_response = lambda c, m=None: st_mp4.__setitem__("c", c)
+    hdl_m.send_header = lambda k, v: h_mp4.__setitem__(k, v)
+    hdl_m.end_headers = lambda: None
+    hdl_m.send_error = lambda c, m=None, e=None: st_mp4.__setitem__("c", c)
+    hdl_m.do_GET()
+    assert st_mp4["c"] == 206 and len(w_mp4.getvalue()) == 1024 and h_mp4.get("Content-Type") == "video/mp4"
+
+    st_bad, _ = call_api("GET", "/demo/assets/RECORDING_GUIDE.md")
+    assert st_bad == 403
+    st_trav, _ = call_api("GET", "/demo/assets/../server.py")
+    assert st_trav == 403
+    print("✓ 1b. Media status, HTTP 206 Range seeking, and asset security verified.")
 
     # 2. Create Demo Session A (starts UNINITIALIZED + 5 sample files)
     st, res_a = call_api("POST", "/api/demo/create", {})
@@ -197,6 +247,12 @@ def run_tests():
     assert sb_status["status"]["initialized"] is False
     st, sb_file = call_api("GET", f"/api/demo/file?session_id={sid_b}&file=student.cpp")
     assert "score_ >= 60" in sb_file["content"]
+
+    # Simulate Windows/OneDrive read-only folder attribute on .branchlite/branches before reset
+    import os as _os
+    ro_dir = demo_manager.DEMO_DIR / sid_a / ".branchlite" / "branches"
+    if ro_dir.exists():
+        _os.chmod(ro_dir, 0o555)
 
     # Resetting Session A must NOT affect Session B or guest workspace
     st, rst_a = call_api("POST", "/api/demo/reset", {}, session_id=sid_a)

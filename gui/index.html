@@ -64,6 +64,15 @@
       background-size: 18px 18px;
     }
 
+    /* Guided Tour Active Highlight */
+    .bl-tour-highlight {
+      outline: 2px solid #4f46e5;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.18);
+      border-radius: 0.75rem;
+      transition: box-shadow 0.2s ease, outline-color 0.2s ease;
+    }
+
     @keyframes pulse-subtle {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.5; transform: scale(0.9); }
@@ -117,9 +126,9 @@
 <!-- ═══════════════════════════════════════════ -->
 <!-- TOP NAVIGATION BAR                         -->
 <!-- ═══════════════════════════════════════════ -->
-<header class="h-16 border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-40 shadow-sm">
+<header class="h-16 border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-40 shadow-sm">
   <!-- Brand & Project Meta -->
-  <a href="/" class="flex items-center gap-3.5 group" title="Back to BranchLite Home">
+  <a href="/" class="flex items-center gap-2 sm:gap-3.5 group min-w-0 shrink" title="Back to BranchLite Home">
     <!-- Emblem -->
     <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-blue-500 flex items-center justify-center shadow-md shadow-indigo-500/20 ring-2 ring-indigo-100">
       <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -131,12 +140,12 @@
     <div>
       <div class="flex items-center gap-2">
         <span class="font-extrabold text-base tracking-tight text-slate-900 flex items-center group-hover:text-indigo-700 transition-colors">
-          BranchLite <span class="text-indigo-600 ml-1.5 font-bold">Studio</span>
+          BranchLite <span class="text-indigo-600 ml-1.5 font-bold hidden sm:inline">Studio</span>
         </span>
-        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs">
+        <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs">
           C++17 OOP
         </span>
-        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 shadow-2xs">
+        <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 shadow-2xs">
           Collaborate Ready
         </span>
       </div>
@@ -145,7 +154,7 @@
   </a>
 
   <!-- Global Operations & Status -->
-  <div class="flex items-center gap-2.5 sm:gap-3">
+  <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
     <!-- Quick Explorer & Diff Pills -->
     <button class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 transition active:scale-95 shadow-subtle" type="button" onclick="switchRightTab('explorer'); switchMainSection('workspace');">
       <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
@@ -157,31 +166,44 @@
     </button>
 
     <!-- Reset VCS State Button -->
-    <button class="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100/80 border border-rose-200 transition-all duration-200 shadow-2xs active:scale-95" id="btn-reset-vcs" type="button">
+    <button class="group inline-flex items-center gap-1.5 px-1.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100/80 border border-rose-200 transition-all duration-200 shadow-2xs active:scale-95" id="btn-reset-vcs" type="button" title="Delete all commits, branches, and workspace files (except README.md) to start fresh">
       <svg class="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
       </svg>
-      <span class="font-medium">Reset Fresh</span>
+      <span class="font-medium hidden sm:inline">Reset Fresh</span>
+    </button>
+
+    <!-- Replay Guided Tour Button -->
+    <button id="btn-launch-tour" type="button" onclick="startGuidedTour(0)" title="Start an interactive 8-step walkthrough of BranchLite" class="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 border border-indigo-200 transition active:scale-95 shadow-2xs">
+      <span class="font-bold">?</span>
+      <span class="hidden sm:inline">Tour</span>
+    </button>
+
+    <!-- Active Repository Pill -->
+    <button id="active-repo-pill" type="button" onclick="switchMainSection(collabUser ? 'repos' : 'workspace')" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium text-indigo-800 bg-indigo-50/90 hover:bg-indigo-100 border border-indigo-200 transition shadow-2xs" title="Currently active repository workspace">
+      <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+      <span class="truncate max-w-[130px]" id="active-repo-name">guest-workspace</span>
     </button>
 
     <!-- Active Branch Dropdown Pill -->
-    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-slate-800 bg-emerald-50/80 border border-emerald-200/90 shadow-2xs">
-      <span class="w-2 h-2 rounded-full bg-emerald-500 status-pulse shadow-[0_0_8px_#10b981]"></span>
-      <span class="text-slate-500 text-[11px] font-sans">branch:</span>
-      <span class="text-emerald-700 font-bold" id="branchIndicator">main</span>
+    <div class="inline-flex items-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-1.5 rounded-lg text-xs font-mono font-medium text-slate-800 bg-emerald-50/80 border border-emerald-200/90 shadow-2xs">
+      <span class="w-2 h-2 rounded-full bg-emerald-500 status-pulse shadow-[0_0_8px_#10b981] shrink-0"></span>
+      <span class="text-slate-500 text-[11px] font-sans hidden sm:inline">branch:</span>
+      <span class="text-emerald-700 font-bold max-w-[48px] sm:max-w-none truncate" id="branchIndicator">main</span>
     </div>
 
     <!-- Notification Bell Button -->
-    <button class="relative p-2 rounded-lg text-slate-600 hover:text-indigo-600 hover:bg-slate-100 border border-slate-200 transition active:scale-95 shadow-2xs" id="btn-open-notifications" onclick="switchMainSection('notifications')" title="Notifications">
+    <button class="relative p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-indigo-600 hover:bg-slate-100 border border-slate-200 transition active:scale-95 shadow-2xs" id="btn-open-notifications" onclick="switchMainSection('notifications')" title="Notifications">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
       <span id="nav-notif-badge" class="hidden absolute -top-1 -right-1 px-1.5 py-0.2 text-[9px] font-bold rounded-full bg-rose-500 text-white animate-pulse">0</span>
     </button>
 
     <!-- Collaborate User Profile / Login Widget -->
     <div id="user-nav-status">
-      <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition active:scale-95" onclick="openAuthModal()">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-        <span>Sign In / Join</span>
+      <button class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition active:scale-95 whitespace-nowrap" onclick="openAuthModal()">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span class="hidden sm:inline">Sign In / Join</span>
+        <span class="sm:hidden">Sign In</span>
       </button>
     </div>
   </div>
@@ -193,6 +215,10 @@
 <nav class="bg-white border-b border-slate-200 px-4 sm:px-6 py-2 overflow-x-auto select-none shadow-2xs sticky top-16 z-30">
   <div class="max-w-[1920px] mx-auto flex items-center justify-between gap-4">
     <div class="flex items-center gap-1.5 shrink-0" id="main-nav-tabs">
+      <button class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition flex items-center gap-1.5" onclick="switchMainSection('dashboard')" id="tab-dashboard">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v6a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 17a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1v-2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span>Dashboard</span>
+      </button>
       <button class="nav-tab-btn active-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200" onclick="switchMainSection('workspace')" id="tab-workspace">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
         <span>My Workspace</span>
@@ -246,6 +272,20 @@
 <!-- ═══════════════════════════════════════════ -->
 <main id="view-workspace" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 sm:p-5 overflow-hidden max-w-[1920px] w-full mx-auto">
 
+  <!-- Mobile Active Repository Bar (< 640px) -->
+  <div id="mobile-active-repo-bar" class="sm:hidden flex items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl border border-indigo-200 shadow-2xs">
+    <div class="flex items-center gap-2 min-w-0">
+      <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+      <div class="min-w-0">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none">Active Repository</span>
+        <span id="mobile-active-repo-name" class="block text-xs font-mono font-bold text-indigo-800 truncate mt-0.5">guest-workspace</span>
+      </div>
+    </div>
+    <button id="mobile-switch-repo-btn" type="button" onclick="collabUser ? switchMainSection('repos') : openAuthModal('login')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition shrink-0">
+      Switch
+    </button>
+  </div>
+
   <!-- ========================================== -->
   <!-- COLUMN 1: Git Operations (Left Panel)      -->
   <!-- ========================================== -->
@@ -260,13 +300,25 @@
         </div>
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Git Operations</h2>
       </div>
-      <button class="inline-flex items-center px-2.5 py-1 text-[11px] font-mono font-semibold rounded-md bg-indigo-50 text-indigo-600 border border-indigo-200 hover:bg-indigo-100 transition-colors shadow-2xs" id="btn-init-repo" title="Initialize BranchLite repository">
+      <button class="inline-flex items-center px-2.5 py-1 text-[11px] font-mono font-semibold rounded-md bg-indigo-50 text-indigo-600 border border-indigo-200 hover:bg-indigo-100 transition-colors shadow-2xs" id="btn-init-repo" title="Initialize BranchLite version tracking (.branchlite) in this repository">
         Init Repo
       </button>
     </div>
 
     <!-- Action Forms Container -->
     <div class="p-4 space-y-4 overflow-y-auto flex-1">
+      <!-- UNINITIALIZED REPO GUIDANCE BANNER -->
+      <div id="uninit-repo-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
+        <div class="font-bold flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span>Repository Not Initialized</span>
+        </div>
+        <p class="text-[11px] text-amber-800 leading-relaxed">Initialize BranchLite tracking before staging files, recording commits, or creating branches.</p>
+        <button id="btn-banner-init" type="button" onclick="executeCmd(['init'])" class="w-full py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs rounded-lg transition active:scale-[0.98]">
+          Initialize Now
+        </button>
+      </div>
+
       <!-- OP 1: STAGE FILE (ADD) -->
       <div class="space-y-1.5 p-3 rounded-xl bg-slate-50/70 border border-slate-200/60">
         <div class="flex items-center justify-between">
@@ -274,16 +326,19 @@
             <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
             Stage File (ADD)
           </label>
-          <span class="text-[10px] font-mono text-slate-400">git add &lt;file&gt;</span>
+          <span class="text-[10px] font-mono text-slate-400" title="Marks file edits to be included in your next commit">git add &lt;file&gt;</span>
         </div>
         <div class="flex gap-2">
           <div class="relative flex-1">
-            <input class="w-full bg-white text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 placeholder-slate-400 outline-none transition shadow-2xs" id="input-stage-file" placeholder="e.g. main.cpp or ." type="text"/>
+            <input class="w-full bg-white text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 placeholder-slate-400 outline-none transition shadow-2xs" id="input-stage-file" placeholder="e.g. src/main.cpp or ." type="text"/>
           </div>
-          <button class="px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-indigo-200 hover:shadow-md transition-all active:scale-95 flex items-center gap-1 shrink-0" id="btn-stage-manual" type="button">
+          <button class="px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-indigo-200 hover:shadow-md transition-all active:scale-95 flex items-center gap-1 shrink-0" id="btn-stage-manual" type="button" title="Stage the typed file path (or '.' for root files)">
             Stage
           </button>
         </div>
+        <button class="w-full py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[11px] rounded-lg transition active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-2xs" id="btn-stage-all" onclick="stageAllWorkspaceFiles(this)" type="button" title="Stage all new and modified workspace files across folders">
+          <span>+ Stage All Dirty Files</span>
+        </button>
       </div>
 
       <!-- OP 2: COMMIT STAGED CHANGES -->
@@ -293,10 +348,10 @@
             <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
             Commit Staged Changes
           </label>
-          <button type="button" class="text-[10px] text-indigo-600 hover:text-indigo-800 font-semibold font-mono" onclick="previewStagedDiff()">± View Diff</button>
+          <button type="button" class="text-[10px] text-indigo-600 hover:text-indigo-800 font-semibold font-mono" onclick="previewStagedDiff()" title="Inspect staged changes compared against HEAD">± View Diff</button>
         </div>
         <input class="w-full bg-white text-slate-800 text-xs rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 placeholder-slate-400 outline-none transition font-sans shadow-2xs" id="input-commit-msg" placeholder="Commit message (e.g. Added auth feature)..." type="text"/>
-        <button class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-indigo-200 hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5" id="btn-commit-action" type="button">
+        <button class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-indigo-200 hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5" id="btn-commit-action" type="button" title="Record a permanent snapshot of staged files (shortcut: Ctrl+Enter)">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path>
           </svg>
@@ -311,12 +366,12 @@
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             Branch Management
           </label>
-          <span class="text-[10px] font-mono text-slate-400">git branch</span>
+          <span class="text-[10px] font-mono text-slate-400" title="Branches let you develop features without modifying main">git branch</span>
         </div>
         <!-- Create Branch Input -->
         <div class="flex gap-2">
           <input class="w-full bg-white text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 placeholder-slate-400 outline-none transition shadow-2xs" id="input-branch-name" placeholder="New branch name..." type="text"/>
-          <button class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold rounded-lg transition active:scale-95 shrink-0 shadow-2xs" id="btn-create-branch" type="button">
+          <button class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold rounded-lg transition active:scale-95 shrink-0 shadow-2xs" id="btn-create-branch" type="button" title="Create a new branch starting at the current commit">
             Create
           </button>
         </div>
@@ -329,8 +384,11 @@
               <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
             </svg>
           </div>
-          <button class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-semibold rounded-lg transition active:scale-95 whitespace-nowrap shadow-2xs" id="btn-checkout-branch" type="button">
+          <button class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-semibold rounded-lg transition active:scale-95 whitespace-nowrap shadow-2xs" id="btn-checkout-branch" type="button" title="Switch HEAD and workspace files to the selected branch">
             Checkout
+          </button>
+          <button class="px-2.5 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 hover:border-rose-300 text-xs font-semibold rounded-lg transition active:scale-95 whitespace-nowrap shadow-2xs disabled:opacity-40 disabled:pointer-events-none" id="btn-delete-branch" type="button" onclick="deleteSelectedBranch()" title="Delete selected non-active branch (main and active branch are protected)">
+            Delete
           </button>
         </div>
       </div>
@@ -342,7 +400,7 @@
             <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
             3-Way Merge
           </label>
-          <span class="text-[10px] font-mono text-slate-400">git merge</span>
+          <span class="text-[10px] font-mono text-slate-400" title="Combine changes from another branch into your active branch">git merge</span>
         </div>
         <div class="relative">
           <select class="w-full bg-white text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 pr-8 outline-none appearance-none cursor-pointer shadow-2xs" id="select-merge-branch">
@@ -353,11 +411,11 @@
         </div>
         <!-- Dual Action Buttons: Preview Diff & Merge -->
         <div class="grid grid-cols-2 gap-2">
-          <button class="py-2 px-2 bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 font-semibold text-xs rounded-lg transition active:scale-[0.98] flex items-center justify-center gap-1 shadow-2xs" id="btn-merge-diff" onclick="previewMergeDiff()" type="button" title="Inspect changes in target branch before merging">
+          <button class="py-2 px-2 bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 font-semibold text-xs rounded-lg transition active:scale-[0.98] flex items-center justify-center gap-1 shadow-2xs" id="btn-merge-diff" onclick="previewMergeDiff()" type="button" title="Inspect differences and conflict warnings before merging">
             <svg class="w-3.5 h-3.5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
             <span>Preview Diff</span>
           </button>
-          <button class="py-2 px-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-purple-200 hover:shadow-md transition active:scale-[0.98] flex items-center justify-center gap-1" id="btn-merge-action" type="button">
+          <button class="py-2 px-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-purple-200 hover:shadow-md transition active:scale-[0.98] flex items-center justify-center gap-1" id="btn-merge-action" type="button" title="Run a read-only conflict pre-check and confirm before merging">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
             </svg>
@@ -373,14 +431,15 @@
             <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
             Undo Last Commit
           </label>
-          <span class="text-[10px] font-mono text-slate-400">git reset</span>
+          <span class="text-[10px] font-mono text-slate-400" title="Rolls back only the latest commit pointer">git reset</span>
         </div>
-        <button class="w-full py-2 bg-white hover:bg-rose-50 text-rose-700 font-semibold text-xs rounded-lg border border-rose-200 hover:border-rose-300 transition active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-2xs" id="btn-reset-commit" type="button">
+        <button class="w-full py-2 bg-white hover:bg-rose-50 text-rose-700 font-semibold text-xs rounded-lg border border-rose-200 hover:border-rose-300 transition active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-2xs" id="btn-reset-commit" type="button" title="Undo the most recent commit while keeping your working files safely on disk">
           <svg class="w-3.5 h-3.5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
           </svg>
           <span>Reset (Rollback 1 Commit)</span>
         </button>
+        <p class="text-[10px] text-slate-500">Keeps all edited working files intact on disk.</p>
       </div>
     </div>
   </section>
@@ -464,6 +523,12 @@
         <span class="text-[11px] font-bold tracking-wider uppercase text-slate-600 block">
           Upload File from Desktop
         </span>
+        <div class="flex items-center justify-between gap-2">
+          <label for="upload-target-folder" class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider shrink-0">Target Folder</label>
+          <select id="upload-target-folder" title="Optional subfolder destination inside this repository (defaults to repository root)" class="flex-1 min-w-0 bg-white text-slate-700 text-[11px] font-mono rounded-lg border border-slate-300 focus:border-indigo-500 py-1 px-2 outline-none cursor-pointer">
+            <option value="">/ (Repository Root)</option>
+          </select>
+        </div>
         <div class="group border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 bg-slate-50/70 hover:bg-indigo-50/30" id="dropzone">
           <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-2xs group-hover:scale-105 flex items-center justify-center mb-2 text-indigo-600 transition-all">
             <svg class="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -488,13 +553,18 @@
 
       <!-- MODULE B: STAGING INDEX -->
       <div class="space-y-2 pt-2 border-t border-slate-200/80">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="text-[11px] font-bold tracking-wider uppercase text-slate-600">
             Staging Index <span class="text-slate-400 font-mono font-normal">(.branchlite/index)</span>
           </span>
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-300" id="stagedCountBadge">
-            0 staged
-          </span>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-staging-stage-all" type="button" onclick="stageAllWorkspaceFiles(this)" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition active:scale-95" title="Stage all dirty/untracked workspace files">
+              + Stage All
+            </button>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-300" id="stagedCountBadge">
+              0 staged
+            </span>
+          </div>
         </div>
         <!-- Staged Items List -->
         <div class="space-y-1.5" id="staged-files-list"></div>
@@ -502,14 +572,24 @@
 
       <!-- MODULE C: WORKSPACE FILES -->
       <div class="space-y-2 pt-2 border-t border-slate-200/80">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="text-[11px] font-bold tracking-wider uppercase text-slate-600">
             Workspace Files
           </span>
-          <span class="text-[11px] text-slate-500 font-mono font-medium" id="workingCountLabel">0 detected</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btn-new-file" type="button" onclick="openFileEditorModal('', true)" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition active:scale-95" title="Create a new file in this repository">
+              + New File
+            </button>
+            <button id="btn-new-folder" type="button" onclick="openPathPromptModal('mkdir')" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition active:scale-95" title="Create a new folder">
+              + Folder
+            </button>
+            <span class="text-[11px] text-slate-500 font-mono font-medium" id="workingCountLabel">0 detected</span>
+          </div>
         </div>
         <!-- File Items List -->
         <div class="space-y-1.5" id="workspace-files-list"></div>
+        <!-- Deleted Tracked Files Container -->
+        <div class="space-y-1.5 hidden pt-2" id="workspace-deleted-list"></div>
       </div>
     </div>
 
@@ -596,6 +676,9 @@
         </button>
       </div>
 
+      <!-- Pre-Merge Check Summary Banner -->
+      <div id="merge-preview-banner" class="hidden p-3 rounded-xl border text-xs space-y-1.5"></div>
+
       <!-- Diff Output Container in Panel -->
       <div id="diff-output-container" class="space-y-3 pt-2">
         <div class="text-center py-8 text-xs text-slate-400 font-mono">
@@ -609,6 +692,106 @@
 <!-- ═══════════════════════════════════════════ -->
 <!-- COLLABORATE VIEWS CONTAINER                 -->
 <!-- ═══════════════════════════════════════════ -->
+
+<!-- VIEW 0: PERSONALIZED DASHBOARD -->
+<div id="view-dashboard" class="hidden flex-1 max-w-[1920px] w-full mx-auto p-4 sm:p-5 flex flex-col space-y-5">
+  <!-- Welcome Banner -->
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="flex items-center gap-3.5">
+      <div id="dash-avatar" class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-extrabold text-lg flex items-center justify-center shadow-md shrink-0">U</div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="dash-welcome-title" class="text-lg sm:text-xl font-extrabold text-slate-900">Welcome back</h2>
+          <span id="dash-username-pill" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">@user</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">Your isolated BranchLite repositories, recent C++17 commits, active branches, and activity.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" onclick="switchMainSection('repos'); const card=document.getElementById('new-repo-card'); if(card) card.classList.remove('hidden');" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl shadow-sm transition active:scale-95 flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span>New Repository</span>
+      </button>
+      <button type="button" onclick="switchMainSection('workspace')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl border border-slate-200 transition active:scale-95 flex items-center gap-1.5">
+        <span>Open Workspace</span>
+      </button>
+      <button type="button" onclick="switchMainSection('profile')" class="px-3.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-xs rounded-xl border border-purple-200 transition active:scale-95">
+        Account Settings
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Summary Cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Repositories</span>
+      <div class="text-2xl font-extrabold text-slate-900 mt-1" id="dash-stat-repos">0</div>
+      <span class="text-[11px] text-indigo-600 font-medium">Isolated storage workspaces</span>
+    </div>
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Repository Commits</span>
+      <div class="text-2xl font-extrabold text-slate-900 mt-1" id="dash-stat-commits">0</div>
+      <span class="text-[11px] text-emerald-600 font-medium">Recorded via C++17 engine</span>
+    </div>
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Active Branches</span>
+      <div class="text-2xl font-extrabold text-slate-900 mt-1" id="dash-stat-branches">0</div>
+      <span class="text-[11px] text-purple-600 font-medium">Across your repositories</span>
+    </div>
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Unread Alerts</span>
+      <div class="text-2xl font-extrabold text-slate-900 mt-1" id="dash-stat-notifs">0</div>
+      <span class="text-[11px] text-slate-500 font-medium">Shares &amp; friend activity</span>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <!-- Quick Repositories List -->
+    <div class="lg:col-span-6 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3 flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Your Repositories</h3>
+        <button type="button" onclick="switchMainSection('repos')" class="text-xs font-semibold text-indigo-600 hover:underline">Manage All →</button>
+      </div>
+      <div id="dash-repos-list" class="space-y-2.5 flex-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Recent Commits -->
+    <div class="lg:col-span-6 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3 flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Recent Commits</h3>
+        <span class="text-[11px] font-mono text-slate-400">Latest snapshots</span>
+      </div>
+      <div id="dash-commits-list" class="space-y-2 max-h-72 overflow-y-auto">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Active Branches -->
+    <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3 flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Active Branches</h3>
+        <span class="text-[11px] font-mono text-slate-400">.branchlite/branches</span>
+      </div>
+      <div id="dash-branches-list" class="space-y-2 max-h-64 overflow-y-auto">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Recent Repository Activity -->
+    <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3 flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Recent Repository Activity</h3>
+        <span class="text-[11px] font-mono text-slate-400">Private to your account</span>
+      </div>
+      <div id="dash-activity-list" class="space-y-2 max-h-64 overflow-y-auto">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- VIEW 1: MY REPOSITORIES -->
 <div id="view-repos" class="hidden flex-1 max-w-[1920px] w-full mx-auto p-4 sm:p-5 flex flex-col space-y-4">
@@ -632,12 +815,12 @@
   <div id="new-repo-card" class="hidden bg-white p-4 rounded-2xl border border-indigo-200 shadow-sm space-y-3 anim-in">
     <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-700">Create Remote Repository</h3>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <input type="text" id="input-repo-name" placeholder="Repository Name (e.g. cpp-algorithms)" class="w-full bg-slate-50 text-slate-800 text-xs rounded-lg border border-slate-300 p-2 outline-none focus:border-indigo-500"/>
-      <input type="text" id="input-repo-desc" placeholder="Short description..." class="w-full bg-slate-50 text-slate-800 text-xs rounded-lg border border-slate-300 p-2 outline-none focus:border-indigo-500"/>
+      <input type="text" id="input-repo-name" placeholder="Repository Name (e.g. cpp-algorithms)" onkeydown="if(event.key==='Enter'){event.preventDefault();createCollabRepo();}" class="w-full bg-slate-50 text-slate-800 text-xs rounded-lg border border-slate-300 p-2 outline-none focus:border-indigo-500"/>
+      <input type="text" id="input-repo-desc" placeholder="Short description..." onkeydown="if(event.key==='Enter'){event.preventDefault();createCollabRepo();}" class="w-full bg-slate-50 text-slate-800 text-xs rounded-lg border border-slate-300 p-2 outline-none focus:border-indigo-500"/>
     </div>
     <div class="flex justify-end gap-2">
       <button onclick="toggleNewRepoForm()" class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
-      <button onclick="createCollabRepo()" class="px-4 py-1.5 text-xs font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Create</button>
+      <button id="btn-create-repo" onclick="createCollabRepo()" class="px-4 py-1.5 text-xs font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed">Create</button>
     </div>
   </div>
 
@@ -804,44 +987,95 @@
   </div>
 </div>
 
-<!-- VIEW 8: USER PROFILE -->
+<!-- VIEW 8: USER PROFILE & ACCOUNT SETTINGS -->
 <div id="view-profile" class="hidden flex-1 max-w-[1920px] w-full mx-auto p-4 sm:p-5 flex flex-col space-y-4">
-  <div class="max-w-2xl bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
-    <div class="flex items-center gap-4">
-      <div id="profile-avatar" class="w-16 h-16 rounded-2xl bg-indigo-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-md">U</div>
-      <div>
-        <h2 id="profile-display-name" class="text-lg font-bold text-slate-900">User</h2>
-        <p id="profile-username" class="text-xs font-mono text-indigo-600 font-semibold">@username</p>
-        <div class="flex items-center gap-2 mt-1">
-          <span id="profile-user-id" class="px-2 py-0.5 text-[10px] font-mono rounded bg-slate-100 text-slate-600 border border-slate-200">#usr_id</span>
-          <span class="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-semibold">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Connected Online
-          </span>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 max-w-5xl w-full">
+    <!-- Profile Summary Card -->
+    <div class="lg:col-span-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+      <div class="flex items-center gap-4">
+        <div id="profile-avatar" class="w-16 h-16 rounded-2xl bg-indigo-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-md shrink-0">U</div>
+        <div class="min-w-0">
+          <h2 id="profile-display-name" class="text-lg font-bold text-slate-900 truncate">User</h2>
+          <p id="profile-username" class="text-xs font-mono text-indigo-600 font-semibold">@username</p>
+          <div class="flex flex-wrap items-center gap-2 mt-1">
+            <span id="profile-user-id" class="px-2 py-0.5 text-[10px] font-mono rounded bg-slate-100 text-slate-600 border border-slate-200">#usr_id</span>
+            <span class="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Connected Online
+            </span>
+          </div>
         </div>
       </div>
+
+      <!-- Quick Stats Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
+          <span class="block text-xl font-bold text-slate-800" id="profile-stat-repos">0</span>
+          <span class="text-[11px] font-medium text-slate-500">Repos</span>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
+          <span class="block text-xl font-bold text-slate-800" id="profile-stat-friends">0</span>
+          <span class="text-[11px] font-medium text-slate-500">Friends</span>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
+          <span class="block text-xl font-bold text-slate-800" id="profile-stat-shares">0</span>
+          <span class="text-[11px] font-medium text-slate-500">Shared</span>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
+          <span class="block text-xl font-bold text-slate-800" id="profile-stat-commits">0</span>
+          <span class="text-[11px] font-medium text-slate-500">Commits</span>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-100 pt-4 flex flex-wrap justify-between items-center gap-2">
+        <span class="text-xs text-slate-400 font-mono" id="profile-joined-date">Joined recently</span>
+        <button onclick="collabLogout()" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs rounded-xl border border-rose-200 transition active:scale-95">
+          Log Out of Collaborate
+        </button>
+      </div>
     </div>
 
-    <!-- Quick Stats Grid -->
-    <div class="grid grid-cols-3 gap-3">
-      <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
-        <span class="block text-xl font-bold text-slate-800" id="profile-stat-friends">0</span>
-        <span class="text-[11px] font-medium text-slate-500">Friends</span>
+    <!-- Account Settings & Password Card -->
+    <div class="lg:col-span-6 space-y-4">
+      <!-- Edit Profile Form -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
+        <h3 class="text-sm font-bold text-slate-900">Profile Settings</h3>
+        <div id="profile-settings-alert" class="hidden p-2.5 rounded-xl text-xs font-medium"></div>
+        <div class="space-y-1">
+          <label class="text-[10px] font-bold uppercase text-slate-600 tracking-wider" for="profile-edit-name">Display Name</label>
+          <input type="text" id="profile-edit-name" maxlength="64" onkeydown="if(event.key==='Enter'){event.preventDefault();saveProfileSettings();}" class="w-full bg-slate-50 text-slate-800 text-xs rounded-xl border border-slate-300 p-2.5 outline-none focus:border-indigo-500"/>
+        </div>
+        <div class="space-y-1.5">
+          <span class="block text-[10px] font-bold uppercase text-slate-600 tracking-wider">Avatar Accent Color</span>
+          <div class="flex flex-wrap items-center gap-2" id="profile-color-swatches">
+            <button type="button" onclick="selectAvatarColor('#5B3CC4')" data-color="#5B3CC4" class="w-6 h-6 rounded-full border-2 border-white shadow-sm ring-1 ring-slate-300" style="background-color:#5B3CC4" title="Deep Purple"></button>
+            <button type="button" onclick="selectAvatarColor('#6366f1')" data-color="#6366f1" class="w-6 h-6 rounded-full border-2 border-white shadow-sm ring-1 ring-slate-300" style="background-color:#6366f1" title="Indigo"></button>
+            <button type="button" onclick="selectAvatarColor('#8b5cf6')" data-color="#8b5cf6" class="w-6 h-6 rounded-full border-2 border-white shadow-sm ring-1 ring-slate-300" style="background-color:#8b5cf6" title="Violet"></button>
+            <button type="button" onclick="selectAvatarColor('#0ea5e9')" data-color="#0ea5e9" class="w-6 h-6 rounded-full border-2 border-white shadow-sm ring-1 ring-slate-300" style="background-color:#0ea5e9" title="Sky Blue"></button>
+            <button type="button" onclick="selectAvatarColor('#10b981')" data-color="#10b981" class="w-6 h-6 rounded-full border-2 border-white shadow-sm ring-1 ring-slate-300" style="background-color:#10b981" title="Emerald"></button>
+            <button type="button" onclick="selectAvatarColor('#ec4899')" data-color="#ec4899" class="w-6 h-6 rounded-full border-2 border-white shadow-sm ring-1 ring-slate-300" style="background-color:#ec4899" title="Pink"></button>
+          </div>
+          <input type="hidden" id="profile-edit-color" value="#6366f1"/>
+        </div>
+        <button id="btn-save-profile" type="button" onclick="saveProfileSettings()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+          Save Profile Changes
+        </button>
       </div>
-      <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
-        <span class="block text-xl font-bold text-slate-800" id="profile-stat-shares">0</span>
-        <span class="text-[11px] font-medium text-slate-500">Shared Files</span>
-      </div>
-      <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
-        <span class="block text-xl font-bold text-slate-800" id="profile-stat-commits">0</span>
-        <span class="text-[11px] font-medium text-slate-500">Remote Commits</span>
-      </div>
-    </div>
 
-    <div class="border-t border-slate-100 pt-4 flex justify-between items-center">
-      <span class="text-xs text-slate-400 font-mono" id="profile-joined-date">Joined recently</span>
-      <button onclick="collabLogout()" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs rounded-xl border border-rose-200 transition active:scale-95">
-        Log Out of Collaborate
-      </button>
+      <!-- Change Password Form -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">Change Password</h3>
+        <div id="password-settings-alert" class="hidden p-2.5 rounded-xl text-xs font-medium"></div>
+        <div class="space-y-2">
+          <input type="password" id="profile-curr-password" placeholder="Current password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitPasswordChange();}" class="w-full bg-slate-50 text-slate-800 text-xs rounded-xl border border-slate-300 p-2.5 outline-none focus:border-indigo-500 font-mono"/>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="password" id="profile-new-password" placeholder="New password (min 4 chars)" onkeydown="if(event.key==='Enter'){event.preventDefault();submitPasswordChange();}" class="w-full bg-slate-50 text-slate-800 text-xs rounded-xl border border-slate-300 p-2.5 outline-none focus:border-indigo-500 font-mono"/>
+            <input type="password" id="profile-confirm-password" placeholder="Confirm new password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitPasswordChange();}" class="w-full bg-slate-50 text-slate-800 text-xs rounded-xl border border-slate-300 p-2.5 outline-none focus:border-indigo-500 font-mono"/>
+          </div>
+        </div>
+        <button id="btn-change-password" type="button" onclick="submitPasswordChange()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs rounded-xl shadow-sm transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+          Update Password
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -849,10 +1083,10 @@
 <!-- ═══════════════════════════════════════════ -->
 <!-- INTERACTIVE TERMINAL FOOTER                -->
 <!-- ═══════════════════════════════════════════ -->
-<footer class="border-t border-slate-800 bg-slate-900 px-4 py-2.5 select-none shadow-md">
+<footer class="border-t border-slate-800 bg-slate-900 px-4 py-2.5 select-none shadow-md overflow-hidden">
   <div class="max-w-[1920px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
     <!-- Terminal Output Feed -->
-    <div class="flex items-center gap-2.5 text-xs font-mono overflow-x-auto whitespace-nowrap flex-1 min-w-0">
+    <div class="flex items-center gap-2.5 text-xs font-mono overflow-hidden whitespace-nowrap flex-1 min-w-0">
       <div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-800 border border-slate-700 shrink-0">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" id="statusDot"></span>
         <span class="text-[11px] text-slate-300 font-semibold uppercase tracking-wider" id="statusLabel">System Ready</span>
@@ -874,7 +1108,7 @@
 <!-- ═══════════════════════════════════════════ -->
 <!-- REUSABLE FILE PREVIEW MODAL                -->
 <!-- ═══════════════════════════════════════════ -->
-<div id="file-preview-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 hidden">
+<div id="file-preview-modal" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 hidden">
   <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden anim-in">
     <!-- Modal Header -->
     <div class="p-3.5 px-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
@@ -884,10 +1118,12 @@
         <span id="preview-modal-source" class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Source</span>
         <span id="preview-modal-hash" class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-700">hash</span>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
         <span id="preview-modal-lines" class="text-[11px] font-mono text-slate-500">0 lines</span>
-        <button id="btn-copy-preview" class="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 transition" onclick="copyPreviewContent()">Copy</button>
-        <button class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/60 transition" onclick="closePreviewModal()">
+        <button id="btn-preview-history" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 transition" onclick="openHistoryFromPreview()">History</button>
+        <button id="btn-preview-edit" type="button" class="hidden px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 transition" onclick="editFromPreview()">Edit</button>
+        <button id="btn-copy-preview" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 transition" onclick="copyPreviewContent()">Copy</button>
+        <button type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/60 transition" onclick="closePreviewModal()">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
         </button>
       </div>
@@ -902,7 +1138,7 @@
 <!-- ═══════════════════════════════════════════ -->
 <!-- EXPANDED DIFF VIEWER MODAL                 -->
 <!-- ═══════════════════════════════════════════ -->
-<div id="diff-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 hidden">
+<div id="diff-modal" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 hidden">
   <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden anim-in">
     <!-- Modal Header -->
     <div class="p-3.5 px-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
@@ -921,6 +1157,164 @@
     <!-- Modal Diff Viewport -->
     <div class="flex-1 overflow-auto p-5 space-y-4 bg-slate-50/40" id="modal-diff-viewport">
       <!-- Full-width visual diff rendered dynamically -->
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- INLINE FILE CREATE / EDIT MODAL            -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="file-editor-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3 sm:p-4 hidden">
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden anim-in">
+    <div class="p-3.5 px-4 sm:px-5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/80 flex-wrap">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 shrink-0"></span>
+        <h3 id="editor-modal-title" class="text-sm font-bold text-slate-900 truncate">Create / Edit File</h3>
+        <span id="editor-dirty-badge" class="hidden text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Unsaved edits</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="editor-stats-label" class="text-[11px] font-mono text-slate-500">0 lines · 0B</span>
+        <button type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/60 transition" onclick="closeFileEditorModal()">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="p-4 space-y-3 flex-1 overflow-y-auto flex flex-col">
+      <div>
+        <label for="editor-file-path" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Repository Relative Path</label>
+        <input id="editor-file-path" type="text" placeholder="e.g. src/models/student.cpp" class="w-full bg-slate-50 text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 outline-none"/>
+      </div>
+      <div id="editor-alert" class="hidden text-xs px-3 py-2 rounded-lg border font-medium"></div>
+      <div class="flex-1 flex flex-col min-h-[260px]">
+        <label for="editor-file-content" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">File Content (UTF-8)</label>
+        <textarea id="editor-file-content" rows="14" spellcheck="false" class="w-full flex-1 bg-slate-900 text-slate-100 text-xs font-mono rounded-xl border border-slate-700 focus:border-indigo-400 p-3.5 outline-none resize-y leading-relaxed" placeholder="Write code or notes here..."></textarea>
+      </div>
+    </div>
+    <div class="p-3.5 px-4 sm:px-5 border-t border-slate-200 bg-slate-50/80 flex items-center justify-end gap-2">
+      <button type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition" onclick="closeFileEditorModal()">Cancel</button>
+      <button id="btn-save-editor-file" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition active:scale-95" onclick="saveFileFromEditor()">Save File</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- PER-FILE VERSION HISTORY MODAL             -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="file-history-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3 sm:p-4 hidden">
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden anim-in">
+    <div class="p-3.5 px-4 sm:px-5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/80 flex-wrap">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-purple-600 shrink-0"></span>
+        <h3 class="text-sm font-bold text-slate-900">File Version History</h3>
+        <span id="history-modal-filename" class="text-xs font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded truncate">file.cpp</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0 flex-wrap">
+        <select id="history-scope-select" onchange="refreshFileHistory()" class="bg-white text-slate-700 text-xs font-semibold rounded-lg border border-slate-300 py-1 px-2.5 outline-none">
+          <option value="branch">Current Branch</option>
+          <option value="all">All Branches</option>
+        </select>
+        <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 cursor-pointer select-none">
+          <input id="history-stage-restore-chk" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"/>
+          <span>Stage on restore</span>
+        </label>
+        <button type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/60 transition" onclick="closeFileHistoryModal()">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="history-modal-alert" class="hidden mx-4 mt-3 text-xs px-3 py-2 rounded-lg border font-medium"></div>
+    <div id="history-modal-list" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-slate-50/40">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- MERGE PREVIEW & CONFLICT CONFIRMATION MODAL-->
+<!-- ═══════════════════════════════════════════ -->
+<div id="merge-preview-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3 sm:p-4 hidden">
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden anim-in">
+    <div class="p-3.5 px-4 sm:px-5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/80">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-purple-600 shrink-0"></span>
+        <h3 class="text-sm font-bold text-slate-900 truncate">Pre-Merge Check &amp; Conflict Preview</h3>
+      </div>
+      <button type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/60 transition" onclick="closeMergePreviewModal()">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+      </button>
+    </div>
+    <div id="merge-preview-modal-body" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 text-xs bg-slate-50/40">
+      <!-- Populated dynamically -->
+    </div>
+    <div class="p-3.5 px-4 sm:px-5 border-t border-slate-200 bg-slate-50/80 flex items-center justify-between gap-2 flex-wrap">
+      <button type="button" class="px-3 py-2 text-xs font-semibold rounded-lg bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 transition" onclick="closeMergePreviewModal(); previewMergeDiff();">Inspect Branch Diff</button>
+      <div class="flex items-center gap-2 ml-auto">
+        <button type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition" onclick="closeMergePreviewModal()">Cancel</button>
+        <button id="btn-confirm-merge-exec" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition active:scale-95" onclick="confirmExecuteMerge()">Confirm Merge</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- CREATE FOLDER / RENAME PATH MODAL          -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="workspace-path-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3 sm:p-4 hidden">
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden anim-in">
+    <div class="p-3.5 px-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+      <h3 id="path-modal-title" class="text-sm font-bold text-slate-900">Create Folder</h3>
+      <button type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/60 transition" onclick="closePathPromptModal()">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+      </button>
+    </div>
+    <div class="p-4 space-y-3">
+      <p id="path-modal-hint" class="text-xs text-slate-500">Enter a repository-relative folder path.</p>
+      <input id="path-modal-input" type="text" class="w-full bg-slate-50 text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 outline-none" placeholder="e.g. src/utils"/>
+      <div id="path-modal-alert" class="hidden text-xs px-3 py-2 rounded-lg border font-medium"></div>
+    </div>
+    <div class="p-3.5 px-4 border-t border-slate-200 bg-slate-50/80 flex items-center justify-end gap-2">
+      <button type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition" onclick="closePathPromptModal()">Cancel</button>
+      <button id="btn-path-modal-submit" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition active:scale-95" onclick="submitPathPromptModal()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- NON-BLOCKING FIRST-TIME WELCOME & TOUR UI  -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="tour-welcome-banner" class="fixed bottom-4 right-4 z-40 max-w-sm w-[calc(100vw-2rem)] bg-white border border-indigo-200 rounded-2xl shadow-2xl p-4 space-y-2.5 hidden anim-in">
+  <div class="flex items-start justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="w-7 h-7 rounded-xl bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">BL</span>
+      <h4 class="text-xs sm:text-sm font-bold text-slate-900">Welcome to BranchLite! Would you like a quick tour?</h4>
+    </div>
+    <button type="button" onclick="skipGuidedTour()" class="text-slate-400 hover:text-slate-600 p-0.5 rounded" aria-label="Dismiss welcome prompt">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+    </button>
+  </div>
+  <p class="text-[11px] text-slate-600 leading-relaxed">Explore repositories, file explorer, staging, commits, branches, merging, and commit history in 8 quick steps.</p>
+  <div class="flex items-center justify-end gap-2 pt-0.5">
+    <button id="btn-skip-tour" type="button" onclick="skipGuidedTour()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 transition">Skip</button>
+    <button id="btn-start-tour" type="button" onclick="startGuidedTour(0)" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition active:scale-95">Start Tour</button>
+  </div>
+</div>
+
+<div id="guided-tour-card" class="fixed bottom-4 right-4 z-[55] max-w-sm w-[calc(100vw-2rem)] bg-white border-2 border-indigo-500 rounded-2xl shadow-2xl p-4 space-y-3 hidden anim-in">
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span id="tour-step-progress" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Step 1 of 8</span>
+      <h4 id="tour-step-title" class="text-xs sm:text-sm font-bold text-slate-900">Dashboard</h4>
+    </div>
+    <button id="btn-tour-close" type="button" onclick="skipGuidedTour()" class="text-slate-400 hover:text-slate-600 p-0.5 rounded" title="Exit guided tour">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+    </button>
+  </div>
+  <p id="tour-step-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+  <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+    <button id="btn-tour-skip" type="button" onclick="skipGuidedTour()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition">Skip Tour</button>
+    <div class="flex items-center gap-1.5">
+      <button id="btn-tour-prev" type="button" onclick="prevTourStep()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition disabled:opacity-40 disabled:pointer-events-none">Previous</button>
+      <button id="btn-tour-next" type="button" onclick="nextTourStep()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition active:scale-95">Next</button>
     </div>
   </div>
 </div>
@@ -1183,9 +1577,19 @@
     try {
       const r = await fetch('/api/execute', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: workspaceHeaders(),
         body: JSON.stringify({args})
       });
+      if (r.status === 401) {
+        await handleUnauthorizedResponse();
+        return;
+      }
+      if (r.status === 403 && activeRepoId) {
+        logToTerminal('Access denied for selected repository; resetting to your primary workspace.', 'warning');
+        setActiveRepoId('');
+        await fetchStatus();
+        return;
+      }
       const d = await r.json();
       if (d.stdout && d.stdout.trim()) {
         logToTerminal(d.stdout.trim(), d.returncode === 0 ? 'success' : 'warning');
@@ -1205,20 +1609,90 @@
   // ─── FETCH & RENDER STATUS ──────────────────────────────
   async function fetchStatus() {
     try {
-      const r = await fetch('/api/status');
-      renderState(await r.json());
+      let r = await fetch('/api/status', { headers: workspaceHeaders(false) });
+      if (r.status === 401) {
+        await handleUnauthorizedResponse();
+        return;
+      }
+      if ((r.status === 403 || r.status === 404) && activeRepoId) {
+        // Invalid/cross-tenant repo selection must NOT log out a valid user; fall back cleanly to their primary repo
+        setActiveRepoId('');
+        logToTerminal('Selected repository unavailable; switched to default workspace.', 'warning');
+        r = await fetch('/api/status', { headers: workspaceHeaders(false) });
+        if (r.status === 401) {
+          await handleUnauthorizedResponse();
+          return;
+        }
+      }
+      const data = await r.json();
+      if (data && !data.error) renderState(data);
     } catch(e) { console.error(e); }
   }
+
+  const expandedWorkspaceFolders = new Set();
+  const collapsedWorkspaceFolders = new Set();
+  let previewTargetSource = null;
+  let previewTargetFilename = '';
+  let editorOriginalPath = '';
+  let editorOriginalContent = '';
+  let editorIsNew = true;
+  let editorSaving = false;
+  let pathModalMode = 'mkdir';
+  let pathModalTarget = '';
+  let pathModalBusy = false;
+  let currentHistoryFile = '';
+  let pendingMergeBranch = '';
 
   // ─── RENDER FULL UI FROM STATUS ─────────────────────────
   function renderState(s) {
     if (!s) return;
     currentRepoState = s;
 
-    // Branch indicator
-    document.getElementById('branchIndicator').textContent = s.currentBranch || '—';
+    // Active repository pill (desktop + mobile) & local tracking
+    const resolvedRepoName = s.repo_name || (collabUser ? 'main-repo' : 'guest-workspace');
+    const repoBadge = document.getElementById('active-repo-name');
+    if (repoBadge) repoBadge.textContent = resolvedRepoName;
+    const mobRepoBadge = document.getElementById('mobile-active-repo-name');
+    if (mobRepoBadge) mobRepoBadge.textContent = resolvedRepoName;
+    const mobSwitchBtn = document.getElementById('mobile-switch-repo-btn');
+    if (mobSwitchBtn) mobSwitchBtn.textContent = collabUser ? 'Switch' : 'Sign In';
 
-    // Branch selects
+    if (collabToken && s.repo_id && s.repo_id !== 'guest_default') {
+      setActiveRepoId(s.repo_id);
+    }
+
+    // Branch indicator & uninitialized helper banner
+    document.getElementById('branchIndicator').textContent = s.currentBranch || '—';
+    const uninitBanner = document.getElementById('uninit-repo-banner');
+    if (uninitBanner) {
+      if (s.initialized === false) uninitBanner.classList.remove('hidden');
+      else uninitBanner.classList.add('hidden');
+    }
+    const initBtn = document.getElementById('btn-init-repo');
+    if (initBtn) {
+      initBtn.textContent = s.initialized === false ? 'Init Repo *' : 'Init Repo';
+    }
+
+    // Update optional upload destination folder dropdown safely
+    const upSel = document.getElementById('upload-target-folder');
+    if (upSel) {
+      const prevUpVal = upSel.value || '';
+      const dirs = Array.isArray(s.workingFolders) ? s.workingFolders : [];
+      upSel.innerHTML = '';
+      const rootOpt = document.createElement('option');
+      rootOpt.value = '';
+      rootOpt.textContent = '/ (Repository Root)';
+      upSel.appendChild(rootOpt);
+      dirs.forEach(fd => {
+        const opt = document.createElement('option');
+        opt.value = fd;
+        opt.textContent = `${fd}/`;
+        upSel.appendChild(opt);
+      });
+      if (prevUpVal && dirs.includes(prevUpVal)) upSel.value = prevUpVal;
+    }
+
+    // Branch selects & Delete Branch button state
     const bs = document.getElementById('select-checkout-branch');
     const ms = document.getElementById('select-merge-branch');
     bs.innerHTML = ''; ms.innerHTML = '';
@@ -1234,6 +1708,7 @@
         ms.appendChild(o2);
       }
     });
+    updateDeleteBranchBtnState();
 
     // Staged files
     const sl = document.getElementById('staged-files-list');
@@ -1242,48 +1717,207 @@
     document.getElementById('stagedCountBadge').textContent = stagedFiles.length + ' staged';
     stagedFiles.forEach(f => {
       const d = document.createElement('div');
-      d.className = 'flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/90 text-xs font-mono group anim-in shadow-2xs hover:bg-emerald-50 transition';
-      d.innerHTML = `
-        <div class="flex items-center gap-2 overflow-hidden cursor-pointer" onclick="previewFile({type:'staged'}, '${escAttr(f.file)}')">
-          <span class="w-4 h-4 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">+</span>
-          <span class="text-emerald-950 font-semibold truncate hover:underline">${escHtml(f.file)}</span>
-          <span class="text-[10px] text-emerald-600 font-medium">(${f.hash.substring(0,8)})</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 px-2 py-0.5 rounded-md hover:bg-emerald-200/60 transition" title="Preview content" onclick="previewFile({type:'staged'}, '${escAttr(f.file)}')">preview</button>
-          <button class="text-[11px] font-semibold text-rose-600 hover:text-rose-800 transition px-2 py-0.5 rounded-md hover:bg-rose-100" title="Unstage this file" onclick="unstageFile('${escAttr(f.file)}')">unstage</button>
-        </div>`;
+      d.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/90 text-xs font-mono group anim-in shadow-2xs hover:bg-emerald-50 transition flex-wrap sm:flex-nowrap';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-2 overflow-hidden cursor-pointer min-w-0';
+      left.addEventListener('click', () => previewFile({ type: 'staged' }, f.file));
+      left.innerHTML = `
+        <span class="w-4 h-4 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">+</span>
+        <span class="text-emerald-950 font-semibold truncate hover:underline">${escHtml(f.file)}</span>
+        <span class="text-[10px] text-emerald-600 font-medium shrink-0">(${escHtml((f.hash || '').substring(0, 8))})</span>`;
+
+      const right = document.createElement('div');
+      right.className = 'flex items-center gap-1.5 shrink-0';
+      const btnPrev = document.createElement('button');
+      btnPrev.type = 'button';
+      btnPrev.className = 'text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 px-2 py-0.5 rounded-md hover:bg-emerald-200/60 transition';
+      btnPrev.title = 'Preview content';
+      btnPrev.textContent = 'preview';
+      btnPrev.addEventListener('click', () => previewFile({ type: 'staged' }, f.file));
+
+      const btnUnstage = document.createElement('button');
+      btnUnstage.type = 'button';
+      btnUnstage.className = 'text-[11px] font-semibold text-rose-600 hover:text-rose-800 transition px-2 py-0.5 rounded-md hover:bg-rose-100';
+      btnUnstage.title = 'Unstage this file';
+      btnUnstage.textContent = 'unstage';
+      btnUnstage.addEventListener('click', () => unstageFile(f.file));
+
+      right.appendChild(btnPrev);
+      right.appendChild(btnUnstage);
+      d.appendChild(left);
+      d.appendChild(right);
       sl.appendChild(d);
     });
 
-    // Working files
+    // Working files & folders (preserving direct > div rows for root files)
     const wl = document.getElementById('workspace-files-list');
     wl.innerHTML = '';
     const workingFiles = s.workingFiles || [];
-    document.getElementById('workingCountLabel').textContent = workingFiles.length + ' detected';
-    workingFiles.forEach(f => {
-      const ext = f.split('.').pop().toLowerCase();
-      const dotColors = { cpp: 'bg-blue-500', h: 'bg-indigo-500', txt: 'bg-amber-500', py: 'bg-emerald-500' };
-      const dot = dotColors[ext] || 'bg-slate-400';
-      const d = document.createElement('div');
-      d.className = 'flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition text-xs font-mono group anim-in';
-      d.innerHTML = `
-        <div class="flex items-center gap-2.5 overflow-hidden cursor-pointer" onclick="previewFile({type:'working'}, '${escAttr(f)}')">
-          <span class="w-2.5 h-2.5 rounded-full ${dot} shrink-0" title="${ext}"></span>
-          <span class="text-slate-700 font-semibold hover:underline">${escHtml(f)}</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button class="text-[11px] font-medium text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded-md hover:bg-slate-100 transition" onclick="previewFile({type:'working'}, '${escAttr(f)}')">view</button>
-          <button class="px-2 py-1 bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white font-semibold rounded-lg text-[11px] transition flex items-center gap-1 active:scale-95 border border-purple-200" onclick="openShareModalForFile('${escAttr(f)}')" type="button" title="Share with friends on BranchLite Collaborate">
-            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-            <span>Share</span>
-          </button>
-          <button class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white font-bold rounded-lg text-[11px] transition duration-150 flex items-center gap-1 active:scale-95 border border-indigo-200 hover:border-transparent" onclick="quickStage('${escAttr(f)}')" type="button">
-            + Stage
-          </button>
-        </div>`;
-      wl.appendChild(d);
+    const detailMap = {};
+    (s.workingFileDetails || []).forEach(item => { detailMap[item.file] = item; });
+    const fileStatuses = s.fileStatuses || {};
+    const workingFolders = s.workingFolders || [];
+    const emptyFolderSet = new Set(s.emptyFolders || []);
+    const trackedFolderSet = new Set(s.trackedFolders || []);
+    const deletedFiles = s.deletedFiles || [];
+
+    const folderCountTxt = workingFolders.length > 0 ? ` · ${workingFolders.length} folder${workingFolders.length !== 1 ? 's' : ''}` : '';
+    document.getElementById('workingCountLabel').textContent = `${workingFiles.length} file${workingFiles.length !== 1 ? 's' : ''}${folderCountTxt}`;
+
+    const rootFiles = workingFiles.filter(f => !f.includes('/'));
+    const nestedFiles = workingFiles.filter(f => f.includes('/'));
+
+    rootFiles.forEach(f => {
+      wl.appendChild(buildWorkspaceFileRow(f, detailMap[f] || { file: f, status: fileStatuses[f] || 'untracked', dirty: true, size: 0 }, false));
     });
+
+    if (workingFolders.length > 0 || nestedFiles.length > 0) {
+      const folderMap = {};
+      workingFolders.forEach(fd => { folderMap[fd] = []; });
+      nestedFiles.forEach(nf => {
+        const lastSlash = nf.lastIndexOf('/');
+        const dir = lastSlash >= 0 ? nf.substring(0, lastSlash) : '';
+        if (dir) {
+          if (!folderMap[dir]) folderMap[dir] = [];
+          folderMap[dir].push(nf);
+        }
+      });
+
+      Object.keys(folderMap).sort((a, b) => a.localeCompare(b)).forEach(folderPath => {
+        const filesInDir = folderMap[folderPath] || [];
+        const isEmpty = emptyFolderSet.has(folderPath);
+        const isTracked = trackedFolderSet.has(folderPath);
+        if (!expandedWorkspaceFolders.has(folderPath) && !collapsedWorkspaceFolders.has(folderPath)) {
+          expandedWorkspaceFolders.add(folderPath);
+        }
+        const isExpanded = expandedWorkspaceFolders.has(folderPath);
+
+        const folderCard = document.createElement('div');
+        folderCard.className = 'rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden anim-in';
+        folderCard.dataset.folder = folderPath;
+
+        const hdr = document.createElement('div');
+        hdr.className = 'flex items-center justify-between gap-2 px-2.5 py-2 bg-slate-100/80 border-b border-slate-200/70 flex-wrap';
+
+        const hdrLeft = document.createElement('button');
+        hdrLeft.type = 'button';
+        hdrLeft.className = 'flex items-center gap-1.5 min-w-0 text-left font-mono text-xs font-bold text-slate-800 hover:text-indigo-700 transition';
+        hdrLeft.innerHTML = `
+          <span class="text-[10px] text-slate-500 w-3 inline-block">${isExpanded ? '▾' : '▸'}</span>
+          <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+          <span class="truncate">${escHtml(folderPath)}/</span>`;
+        if (isEmpty) {
+          const emptyBadge = document.createElement('span');
+          emptyBadge.className = 'px-1.5 py-0.5 rounded text-[9px] font-sans font-semibold bg-amber-100 text-amber-800 border border-amber-200 shrink-0';
+          emptyBadge.title = 'Empty directory on disk (not tracked in commits until a file inside it is committed)';
+          emptyBadge.textContent = 'Empty';
+          hdrLeft.appendChild(emptyBadge);
+        } else if (isTracked) {
+          const trkBadge = document.createElement('span');
+          trkBadge.className = 'px-1.5 py-0.5 rounded text-[9px] font-sans font-semibold bg-indigo-100 text-indigo-700 border border-indigo-200 shrink-0';
+          trkBadge.title = 'Contains files tracked in HEAD';
+          trkBadge.textContent = 'Tracked';
+          hdrLeft.appendChild(trkBadge);
+        }
+        hdrLeft.addEventListener('click', () => {
+          if (expandedWorkspaceFolders.has(folderPath)) {
+            expandedWorkspaceFolders.delete(folderPath);
+            collapsedWorkspaceFolders.add(folderPath);
+          } else {
+            collapsedWorkspaceFolders.delete(folderPath);
+            expandedWorkspaceFolders.add(folderPath);
+          }
+          renderState(currentRepoState);
+        });
+
+        const hdrActions = document.createElement('div');
+        hdrActions.className = 'flex items-center gap-1 shrink-0';
+
+        const mkActionBtn = (label, cls, title, handler) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = cls;
+          b.title = title;
+          b.textContent = label;
+          b.addEventListener('click', handler);
+          return b;
+        };
+
+        hdrActions.appendChild(mkActionBtn('+ File', 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 transition', 'Create file inside this folder', () => openFileEditorModal(`${folderPath}/`, true)));
+        hdrActions.appendChild(mkActionBtn('+ Dir', 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition', 'Create subfolder inside this folder', () => openPathPromptModal('mkdir', `${folderPath}/`)));
+        hdrActions.appendChild(mkActionBtn('Rename', 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 transition', 'Rename folder', () => openPathPromptModal('rename-folder', folderPath)));
+        hdrActions.appendChild(mkActionBtn('Delete', 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 transition', 'Delete folder', () => deleteWorkspaceEntry(folderPath, true, filesInDir.length === 0 && !workingFolders.some(wf => wf.startsWith(folderPath + '/')))));
+
+        hdr.appendChild(hdrLeft);
+        hdr.appendChild(hdrActions);
+        folderCard.appendChild(hdr);
+
+        if (isExpanded) {
+          const body = document.createElement('div');
+          body.className = 'p-2 space-y-1.5';
+          if (filesInDir.length === 0) {
+            const note = document.createElement('div');
+            note.className = 'text-[11px] font-mono text-slate-400 italic px-2 py-1';
+            note.textContent = isEmpty ? 'Empty directory (add a file to track it in commits).' : 'Contains nested subfolders.';
+            body.appendChild(note);
+          } else {
+            filesInDir.forEach(nf => {
+              body.appendChild(buildWorkspaceFileRow(nf, detailMap[nf] || { file: nf, status: fileStatuses[nf] || 'untracked', dirty: true, size: 0 }, true));
+            });
+          }
+          folderCard.appendChild(body);
+        }
+
+        wl.appendChild(folderCard);
+      });
+    }
+
+    if (workingFiles.length === 0 && workingFolders.length === 0) {
+      const emptyNote = document.createElement('div');
+      emptyNote.className = 'text-center py-5 text-xs text-slate-400 font-mono border border-dashed border-slate-200 rounded-xl';
+      emptyNote.textContent = 'No working files yet. Upload a file or click + New File.';
+      wl.appendChild(emptyNote);
+    }
+
+    // Deleted tracked files list
+    const delBox = document.getElementById('workspace-deleted-list');
+    if (delBox) {
+      delBox.innerHTML = '';
+      if (deletedFiles.length > 0) {
+        delBox.classList.remove('hidden');
+        const delHdr = document.createElement('div');
+        delHdr.className = 'text-[10px] font-bold uppercase tracking-wider text-rose-700 mb-1';
+        delHdr.textContent = `Deleted Tracked Files (${deletedFiles.length})`;
+        delBox.appendChild(delHdr);
+        deletedFiles.forEach(df => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-rose-50/80 border border-rose-200 text-xs font-mono';
+          const lbl = document.createElement('span');
+          lbl.className = 'text-rose-900 truncate font-semibold';
+          lbl.textContent = df;
+          const act = document.createElement('div');
+          act.className = 'flex items-center gap-1.5 shrink-0';
+          const histBtn = document.createElement('button');
+          histBtn.type = 'button';
+          histBtn.className = 'px-2 py-0.5 rounded bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 text-[11px] font-semibold transition';
+          histBtn.textContent = 'History';
+          histBtn.addEventListener('click', () => openFileHistoryModal(df));
+          const rstBtn = document.createElement('button');
+          rstBtn.type = 'button';
+          rstBtn.className = 'px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition';
+          rstBtn.textContent = 'Restore HEAD';
+          rstBtn.addEventListener('click', () => restoreFileVersion(df, 'HEAD', false, rstBtn));
+          act.appendChild(histBtn);
+          act.appendChild(rstBtn);
+          row.appendChild(lbl);
+          row.appendChild(act);
+          delBox.appendChild(row);
+        });
+      } else {
+        delBox.classList.add('hidden');
+      }
+    }
 
     // Commits
     const cl = document.getElementById('commitList');
@@ -1441,7 +2075,7 @@
     try {
       const r = await fetch('/api/snapshot', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: workspaceHeaders(),
         body: JSON.stringify(source)
       });
       const data = await r.json();
@@ -1474,22 +2108,48 @@
       const dot = dotColors[ext] || 'bg-slate-400';
 
       const row = document.createElement('div');
-      row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition text-xs font-mono group anim-in';
-      row.innerHTML = `
-        <div class="flex items-center gap-2 overflow-hidden cursor-pointer" onclick="previewFile(${JSON.stringify(source).replace(/"/g, '&quot;')}, '${escAttr(f.file)}')">
-          <span class="w-2.5 h-2.5 rounded-full ${dot} shrink-0"></span>
-          <span class="text-slate-800 hover:text-indigo-600 truncate font-semibold">${escHtml(f.file)}</span>
-          <span class="text-[10px] text-slate-400 font-mono">${f.hash && f.hash !== 'working' ? f.hash.substring(0,8) : ''}</span>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <span class="text-[10px] text-slate-400 font-medium">${f.size || 0}B</span>
-          <button class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white border border-purple-200 transition" onclick="openShareModalForFile('${escAttr(f.file)}')">
-            Share
-          </button>
-          <button class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition" onclick="previewFile(${JSON.stringify(source).replace(/"/g, '&quot;')}, '${escAttr(f.file)}')">
-            Preview
-          </button>
-        </div>`;
+      row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition text-xs font-mono group anim-in flex-wrap sm:flex-nowrap';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-2 overflow-hidden cursor-pointer min-w-0';
+      left.addEventListener('click', () => previewFile(source, f.file));
+      left.innerHTML = `
+        <span class="w-2.5 h-2.5 rounded-full ${dot} shrink-0"></span>
+        <span class="text-slate-800 hover:text-indigo-600 truncate font-semibold">${escHtml(f.file)}</span>
+        <span class="text-[10px] text-slate-400 font-mono shrink-0">${escHtml(f.hash && f.hash !== 'working' ? f.hash.substring(0, 8) : '')}</span>`;
+
+      const right = document.createElement('div');
+      right.className = 'flex items-center gap-1.5 shrink-0 flex-wrap';
+      const sz = document.createElement('span');
+      sz.className = 'text-[10px] text-slate-400 font-medium';
+      sz.textContent = `${f.size || 0}B`;
+      right.appendChild(sz);
+
+      const histBtn = document.createElement('button');
+      histBtn.type = 'button';
+      histBtn.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition';
+      histBtn.textContent = 'History';
+      histBtn.addEventListener('click', () => openFileHistoryModal(f.file));
+      right.appendChild(histBtn);
+
+      if (!f.file.includes('/')) {
+        const shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white border border-purple-200 transition';
+        shareBtn.textContent = 'Share';
+        shareBtn.addEventListener('click', () => openShareModalForFile(f.file));
+        right.appendChild(shareBtn);
+      }
+
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition';
+      prevBtn.textContent = 'Preview';
+      prevBtn.addEventListener('click', () => previewFile(source, f.file));
+      right.appendChild(prevBtn);
+
+      row.appendChild(left);
+      row.appendChild(right);
       list.appendChild(row);
     });
   }
@@ -1507,18 +2167,27 @@
       const payload = { ...source, file: filename };
       const r = await fetch('/api/file_content', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: workspaceHeaders(),
         body: JSON.stringify(payload)
       });
+      if (r.status === 401) { await handleUnauthorizedResponse(); return; }
       const d = await r.json();
       if (!d.success) return logToTerminal('Preview failed: ' + d.message, 'error');
 
       cachedPreviewContent = d.content;
+      previewTargetSource = source;
+      previewTargetFilename = d.filename || filename;
 
       document.getElementById('preview-modal-filename').textContent = d.filename;
       document.getElementById('preview-modal-source').textContent = source.type === 'commit' ? `commit:${source.id.substring(0,7)}` : (source.id ? `${source.type}:${source.id}` : source.type);
       document.getElementById('preview-modal-hash').textContent = d.hash ? d.hash.substring(0,8) : 'working';
       document.getElementById('preview-modal-lines').textContent = `${d.lines} lines (${d.size}B)`;
+
+      const editBtn = document.getElementById('btn-preview-edit');
+      if (editBtn) {
+        if (source && source.type === 'working') editBtn.classList.remove('hidden');
+        else editBtn.classList.add('hidden');
+      }
 
       const viewport = document.getElementById('preview-code-viewport');
       viewport.innerHTML = '';
@@ -1658,7 +2327,7 @@
     try {
       const r = await fetch('/api/diff', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: workspaceHeaders(),
         body: JSON.stringify({ sourceA, sourceB, file: targetFile })
       });
       const data = await r.json();
@@ -1747,7 +2416,7 @@
     document.getElementById('diff-modal').classList.add('hidden');
   }
 
-  function previewMergeDiff() {
+  async function previewMergeDiff() {
     const targetBranch = document.getElementById('select-merge-branch')?.value;
     if (!targetBranch) return logToTerminal('Select a target branch to merge first', 'warning');
 
@@ -1759,6 +2428,22 @@
     selB.value = `branch:${targetBranch}`;
     runDiffComparison();
     logToTerminal(`Previewing merge diff: ${currentRepoState?.currentBranch || 'main'} ➔ ${targetBranch}`, 'info');
+
+    const banner = document.getElementById('merge-preview-banner');
+    if (banner) {
+      banner.classList.remove('hidden');
+      banner.className = 'p-3 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs text-indigo-800 space-y-1';
+      banner.textContent = 'Running read-only merge conflict analysis...';
+      const data = await workspaceApiFetch('/api/merge/preview', {
+        method: 'POST',
+        body: JSON.stringify({ branch: targetBranch })
+      });
+      if (data && data.success) {
+        renderMergePreviewBanner(banner, data);
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
   }
 
   function previewStagedDiff() {
@@ -1803,16 +2488,32 @@
   });
 
   async function uploadFile(file) {
-    logToTerminal('Uploading ' + file.name + '...', 'info');
+    const folderSel = document.getElementById('upload-target-folder');
+    const cleanFolder = folderSel ? folderSel.value.trim().replace(/^\/+|\/+$/g, '') : '';
+    const uploadRelPath = cleanFolder ? `${cleanFolder}/${file.name}` : file.name;
+    logToTerminal('Uploading ' + uploadRelPath + '...', 'info');
     const reader = new FileReader();
     reader.onload = async function(e) {
       const b64 = e.target.result.split(',')[1];
       try {
+        const bodyPayload = cleanFolder
+          ? { path: uploadRelPath, filename: uploadRelPath, content_b64: b64 }
+          : { filename: file.name, content_b64: b64 };
         const r = await fetch('/api/upload', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({filename: file.name, content_b64: b64})
+          headers: workspaceHeaders(),
+          body: JSON.stringify(bodyPayload)
         });
+        if (r.status === 401) {
+          await handleUnauthorizedResponse();
+          return;
+        }
+        if (r.status === 403 && activeRepoId) {
+          logToTerminal('Access denied for selected repository; resetting to your primary workspace.', 'warning');
+          setActiveRepoId('');
+          await fetchStatus();
+          return;
+        }
         const d = await r.json();
         logToTerminal(d.success ? '✓ ' + d.filename + ' uploaded — click + Stage to add it' : '✗ ' + d.message, d.success ? 'success' : 'error');
         renderState(d.status);
@@ -1827,9 +2528,15 @@
     try {
       const r = await fetch('/api/unstage', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({filename})
+        headers: workspaceHeaders(),
+        body: JSON.stringify({ path: filename, filename })
       });
+      if (r.status === 401) { await handleUnauthorizedResponse(); return; }
+      if (r.status === 403 && activeRepoId) {
+        setActiveRepoId('');
+        await fetchStatus();
+        return;
+      }
       const d = await r.json();
       logToTerminal(d.message, 'warning');
       renderState(d.status);
@@ -1841,7 +2548,8 @@
     if (!confirm('Delete all commits, branches, and test files to start completely fresh?')) return;
     logToTerminal('Wiping repository...', 'warning');
     try {
-      const r = await fetch('/api/wipe_all', {method:'POST'});
+      const r = await fetch('/api/wipe_all', { method:'POST', headers: workspaceHeaders() });
+      if (r.status === 401) { await handleUnauthorizedResponse(); return; }
       const d = await r.json();
       logToTerminal(d.message, 'success');
       renderState(d.status);
@@ -1875,10 +2583,12 @@
     if (n) executeCmd(['checkout', n]);
   });
 
+  document.getElementById('select-checkout-branch').addEventListener('change', updateDeleteBranchBtnState);
+
   document.getElementById('btn-merge-action').addEventListener('click', () => {
     const n = document.getElementById('select-merge-branch').value;
     if (!n) return logToTerminal('Select a branch to merge', 'warning');
-    executeCmd(['merge', n]);
+    openMergePreviewModal(n);
   });
 
   document.getElementById('btn-reset-commit').addEventListener('click', () => {
@@ -1900,16 +2610,682 @@
     if (e.key === 'Escape') {
       closePreviewModal();
       closeDiffModal();
+      closeFileHistoryModal();
+      closeMergePreviewModal();
+      closePathPromptModal();
+      const edModal = document.getElementById('file-editor-modal');
+      if (edModal && !edModal.classList.contains('hidden')) closeFileEditorModal();
+      const tourCard = document.getElementById('guided-tour-card');
+      if (tourCard && !tourCard.classList.contains('hidden')) skipGuidedTour();
     }
   });
 
-  // ─── INITIAL LOAD ──────────────────────────────────────
-  fetchStatus();
+  // ═════════════════════════════════════════════════════════
+  // PHASE 5 STEP 3: FILE LIFECYCLE, HISTORY, RESTORE & MERGE PREVIEW
+  // ═════════════════════════════════════════════════════════
+  async function workspaceApiFetch(url, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    const headers = options.headers || workspaceHeaders(method !== 'GET');
+    const r = await fetch(url, { ...options, headers });
+    if (r.status === 401) {
+      await handleUnauthorizedResponse();
+      return null;
+    }
+    if (r.status === 403 && activeRepoId) {
+      logToTerminal('Access denied for selected repository; resetting to your primary workspace.', 'warning');
+      setActiveRepoId('');
+      await fetchStatus();
+      return null;
+    }
+    let data = {};
+    try {
+      data = await r.json();
+    } catch (err) {
+      data = { success: false, error: `HTTP ${r.status}` };
+    }
+    data._httpStatus = r.status;
+    return data;
+  }
 
+  function getStatusBadgeMeta(status) {
+    switch (status) {
+      case 'untracked':
+        return { text: 'Untracked', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+      case 'modified':
+        return { text: 'Modified', cls: 'bg-amber-100 text-amber-900 border-amber-300' };
+      case 'staged':
+      case 'staged_new':
+        return { text: 'Staged', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+      case 'staged_modified':
+        return { text: 'Staged+Mod', cls: 'bg-purple-100 text-purple-800 border-purple-300' };
+      case 'clean':
+        return { text: 'Clean', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      default:
+        return { text: status || 'Tracked', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+    }
+  }
+
+  function buildWorkspaceFileRow(f, detail, isNested) {
+    const ext = f.split('.').pop().toLowerCase();
+    const dotColors = { cpp: 'bg-blue-500', h: 'bg-indigo-500', txt: 'bg-amber-500', py: 'bg-emerald-500' };
+    const dot = dotColors[ext] || 'bg-slate-400';
+    const badge = getStatusBadgeMeta(detail.status);
+    const displayName = isNested ? f.split('/').pop() : f;
+
+    const d = document.createElement('div');
+    d.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition text-xs font-mono group anim-in flex-wrap';
+    d.dataset.filePath = f;
+
+    const left = document.createElement('div');
+    left.className = 'flex items-center gap-2 overflow-hidden cursor-pointer min-w-0 flex-1';
+    left.title = f;
+    left.addEventListener('click', () => previewFile({ type: 'working' }, f));
+
+    const dotEl = document.createElement('span');
+    dotEl.className = `w-2.5 h-2.5 rounded-full ${dot} shrink-0`;
+    left.appendChild(dotEl);
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'text-slate-700 font-semibold hover:underline truncate';
+    nameEl.textContent = displayName;
+    left.appendChild(nameEl);
+
+    const pillEl = document.createElement('span');
+    pillEl.className = `px-1.5 py-0.5 rounded text-[9px] font-sans font-semibold border shrink-0 ${badge.cls}`;
+    pillEl.textContent = badge.text;
+    left.appendChild(pillEl);
+
+    const szEl = document.createElement('span');
+    szEl.className = 'text-[10px] text-slate-400 font-normal shrink-0 hidden sm:inline';
+    szEl.textContent = `${detail.size || 0}B`;
+    left.appendChild(szEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'flex items-center gap-1 flex-wrap shrink-0';
+
+    const makeBtn = (label, cls, title, handler) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls;
+      b.title = title;
+      b.textContent = label;
+      b.addEventListener('click', handler);
+      return b;
+    };
+
+    actions.appendChild(makeBtn('view', 'text-[11px] font-medium text-slate-500 hover:text-slate-800 px-1.5 py-0.5 rounded-md hover:bg-slate-100 transition', 'Preview file content', () => previewFile({ type: 'working' }, f)));
+    actions.appendChild(makeBtn('Edit', 'text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 px-1.5 py-0.5 rounded-md bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200/80 transition', 'Edit file inline', () => openFileEditorModal(f, false)));
+    actions.appendChild(makeBtn('History', 'text-[11px] font-semibold text-slate-700 hover:text-slate-900 px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 transition', 'View per-file commit history and restore versions', () => openFileHistoryModal(f)));
+    actions.appendChild(makeBtn('Rename', 'text-[11px] font-medium text-slate-600 hover:text-slate-900 px-1.5 py-0.5 rounded-md hover:bg-slate-100 transition', 'Rename or move file', () => openPathPromptModal('rename-file', f)));
+    actions.appendChild(makeBtn('Delete', 'text-[11px] font-medium text-rose-600 hover:text-rose-800 px-1.5 py-0.5 rounded-md hover:bg-rose-50 transition', 'Delete file from workspace', () => deleteWorkspaceEntry(f, false, true)));
+
+    if (!isNested && !f.includes('/')) {
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'px-2 py-1 bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white font-semibold rounded-lg text-[11px] transition flex items-center gap-1 active:scale-95 border border-purple-200';
+      shareBtn.title = 'Share with friends on BranchLite Collaborate';
+      shareBtn.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg><span>Share</span>`;
+      shareBtn.addEventListener('click', () => openShareModalForFile(f));
+      actions.appendChild(shareBtn);
+    }
+
+    if (detail.dirty !== false) {
+      actions.appendChild(makeBtn('+ Stage', 'px-2 py-1 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white font-bold rounded-lg text-[11px] transition duration-150 flex items-center gap-1 active:scale-95 border border-indigo-200 hover:border-transparent', 'Stage this file', () => quickStage(f)));
+    }
+
+    d.appendChild(left);
+    d.appendChild(actions);
+    return d;
+  }
+
+  function updateDeleteBranchBtnState() {
+    const sel = document.getElementById('select-checkout-branch');
+    const delBtn = document.getElementById('btn-delete-branch');
+    if (!sel || !delBtn) return;
+    const chosen = sel.value || '';
+    const active = currentRepoState?.currentBranch || '';
+    const isProtected = !chosen || chosen === 'main' || chosen === active;
+    delBtn.disabled = isProtected;
+    delBtn.title = isProtected
+      ? 'Cannot delete main or the currently active branch'
+      : `Delete branch '${chosen}'`;
+  }
+
+  async function stageAllWorkspaceFiles(btn = null) {
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    logToTerminal('Staging all dirty workspace files...', 'info');
+    try {
+      const d = await workspaceApiFetch('/api/stage_all', { method: 'POST', body: JSON.stringify({}) });
+      if (!d) return;
+      if (!d.success) {
+        logToTerminal(d.error || 'Stage All failed', 'error');
+        return;
+      }
+      logToTerminal(d.message || `Staged ${(d.staged || []).length} file(s)`, 'success');
+      if (d.status) renderState(d.status);
+    } catch (e) {
+      logToTerminal('Stage All error: ' + e.message, 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  // ─── INLINE FILE CREATE / EDIT MODAL ────────────────────
+  function isEditorDirty() {
+    const pEl = document.getElementById('editor-file-path');
+    const cEl = document.getElementById('editor-file-content');
+    if (!pEl || !cEl) return false;
+    return pEl.value.trim() !== editorOriginalPath || cEl.value !== editorOriginalContent;
+  }
+
+  function updateEditorStatsAndDirty() {
+    const cEl = document.getElementById('editor-file-content');
+    const statsEl = document.getElementById('editor-stats-label');
+    const dirtyEl = document.getElementById('editor-dirty-badge');
+    if (cEl && statsEl) {
+      const val = cEl.value || '';
+      const lines = val ? val.split('\n').length : 0;
+      const bytes = new Blob([val]).size;
+      statsEl.textContent = `${lines} line${lines !== 1 ? 's' : ''} · ${bytes}B`;
+    }
+    if (dirtyEl) {
+      if (isEditorDirty()) dirtyEl.classList.remove('hidden');
+      else dirtyEl.classList.add('hidden');
+    }
+  }
+
+  document.getElementById('editor-file-path')?.addEventListener('input', updateEditorStatsAndDirty);
+  document.getElementById('editor-file-content')?.addEventListener('input', updateEditorStatsAndDirty);
+
+  async function openFileEditorModal(relPath = '', isNew = true) {
+    const modal = document.getElementById('file-editor-modal');
+    const titleEl = document.getElementById('editor-modal-title');
+    const pathEl = document.getElementById('editor-file-path');
+    const contentEl = document.getElementById('editor-file-content');
+    const alertEl = document.getElementById('editor-alert');
+
+    if (alertEl) alertEl.classList.add('hidden');
+    editorIsNew = !!isNew;
+
+    if (isNew) {
+      editorOriginalPath = relPath || '';
+      editorOriginalContent = '';
+      titleEl.textContent = relPath ? `Create File in ${relPath}` : 'Create New File';
+      pathEl.value = relPath || '';
+      pathEl.readOnly = false;
+      contentEl.value = '';
+      updateEditorStatsAndDirty();
+      modal.classList.remove('hidden');
+      pathEl.focus();
+      return;
+    }
+
+    titleEl.textContent = `Edit ${relPath}`;
+    pathEl.value = relPath;
+    pathEl.readOnly = true;
+    contentEl.value = 'Loading...';
+    modal.classList.remove('hidden');
+
+    const d = await workspaceApiFetch('/api/file_content', {
+      method: 'POST',
+      body: JSON.stringify({ type: 'working', file: relPath })
+    });
+    if (!d || !d.success) {
+      showInlineAlert('editor-alert', (d && d.message) || 'Could not load working file.', false);
+      contentEl.value = '';
+      editorOriginalPath = relPath;
+      editorOriginalContent = '';
+      updateEditorStatsAndDirty();
+      return;
+    }
+    editorOriginalPath = relPath;
+    editorOriginalContent = d.content || '';
+    contentEl.value = editorOriginalContent;
+    updateEditorStatsAndDirty();
+    contentEl.focus();
+  }
+
+  function closeFileEditorModal(force = false) {
+    const modal = document.getElementById('file-editor-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (!force && isEditorDirty()) {
+      if (!confirm('You have unsaved edits in the file editor. Discard changes?')) return;
+    }
+    modal.classList.add('hidden');
+  }
+
+  async function saveFileFromEditor(forceOverwrite = false) {
+    if (editorSaving) return;
+    const saveBtn = document.getElementById('btn-save-editor-file');
+    const pathVal = document.getElementById('editor-file-path').value.trim();
+    const contentVal = document.getElementById('editor-file-content').value;
+    if (!pathVal) {
+      showInlineAlert('editor-alert', 'Please enter a repository-relative file path.', false);
+      return;
+    }
+
+    editorSaving = true;
+    if (saveBtn) saveBtn.disabled = true;
+    try {
+      const overwriteFlag = forceOverwrite || !editorIsNew;
+      const d = await workspaceApiFetch('/api/file/save', {
+        method: 'POST',
+        body: JSON.stringify({ path: pathVal, content: contentVal, overwrite: overwriteFlag })
+      });
+      if (!d) return;
+      if (d._httpStatus === 409 && !overwriteFlag) {
+        if (confirm(`File '${pathVal}' already exists. Overwrite it?`)) {
+          editorSaving = false;
+          if (saveBtn) saveBtn.disabled = false;
+          return await saveFileFromEditor(true);
+        }
+        return;
+      }
+      if (!d.success) {
+        showInlineAlert('editor-alert', d.error || 'Failed to save file.', false);
+        return;
+      }
+      editorOriginalPath = d.file || pathVal;
+      editorOriginalContent = contentVal;
+      updateEditorStatsAndDirty();
+      logToTerminal(d.message || `Saved ${pathVal}`, 'success');
+      if (d.status) renderState(d.status);
+      closeFileEditorModal(true);
+    } catch (e) {
+      showInlineAlert('editor-alert', e.message, false);
+    } finally {
+      editorSaving = false;
+      if (saveBtn) saveBtn.disabled = false;
+    }
+  }
+
+  function openHistoryFromPreview() {
+    if (!previewTargetFilename) return;
+    closePreviewModal();
+    openFileHistoryModal(previewTargetFilename);
+  }
+
+  function editFromPreview() {
+    if (!previewTargetFilename) return;
+    closePreviewModal();
+    openFileEditorModal(previewTargetFilename, false);
+  }
+
+  // ─── CREATE FOLDER & RENAME MODAL ───────────────────────
+  function openPathPromptModal(mode, initialVal = '') {
+    pathModalMode = mode;
+    pathModalTarget = initialVal;
+    const modal = document.getElementById('workspace-path-modal');
+    const titleEl = document.getElementById('path-modal-title');
+    const hintEl = document.getElementById('path-modal-hint');
+    const inputEl = document.getElementById('path-modal-input');
+    const alertEl = document.getElementById('path-modal-alert');
+    if (alertEl) alertEl.classList.add('hidden');
+
+    if (mode === 'mkdir') {
+      titleEl.textContent = 'Create New Folder';
+      hintEl.textContent = 'Enter a repository-relative folder path (e.g. src/models). Empty folders stay local until a file inside is committed.';
+      inputEl.value = initialVal;
+      inputEl.placeholder = 'e.g. src/models';
+    } else if (mode === 'rename-folder') {
+      titleEl.textContent = `Rename Folder`;
+      hintEl.textContent = `Move/rename folder '${initialVal}' to a new repository-relative path:`;
+      inputEl.value = initialVal;
+      inputEl.placeholder = 'e.g. src/services';
+    } else {
+      titleEl.textContent = `Rename File`;
+      hintEl.textContent = `Move/rename file '${initialVal}' to a new repository-relative path:`;
+      inputEl.value = initialVal;
+      inputEl.placeholder = 'e.g. src/main_v2.cpp';
+    }
+    modal.classList.remove('hidden');
+    inputEl.focus();
+  }
+
+  function closePathPromptModal() {
+    const modal = document.getElementById('workspace-path-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  document.getElementById('path-modal-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitPathPromptModal();
+    }
+  });
+
+  async function submitPathPromptModal() {
+    if (pathModalBusy) return;
+    const val = document.getElementById('path-modal-input').value.trim();
+    const submitBtn = document.getElementById('btn-path-modal-submit');
+    if (!val) {
+      showInlineAlert('path-modal-alert', 'Please enter a valid path.', false);
+      return;
+    }
+
+    pathModalBusy = true;
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      let d = null;
+      if (pathModalMode === 'mkdir') {
+        d = await workspaceApiFetch('/api/file/mkdir', {
+          method: 'POST',
+          body: JSON.stringify({ folder: val })
+        });
+      } else {
+        d = await workspaceApiFetch('/api/file/rename', {
+          method: 'POST',
+          body: JSON.stringify({ old_path: pathModalTarget, new_path: val })
+        });
+      }
+      if (!d) return;
+      if (!d.success) {
+        showInlineAlert('path-modal-alert', d.error || 'Operation failed.', false);
+        return;
+      }
+      logToTerminal(d.message || 'Path updated', 'success');
+      if (d.status) renderState(d.status);
+      closePathPromptModal();
+    } catch (e) {
+      showInlineAlert('path-modal-alert', e.message, false);
+    } finally {
+      pathModalBusy = false;
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
+  async function deleteWorkspaceEntry(relPath, isDir, isEmpty) {
+    let recursive = false;
+    if (isDir) {
+      if (isEmpty) {
+        if (!confirm(`Delete empty folder '${relPath}'?`)) return;
+      } else {
+        if (!confirm(`Folder '${relPath}' is NOT empty. Recursively delete '${relPath}' and all files/subfolders inside it?`)) return;
+        recursive = true;
+      }
+    } else {
+      if (!confirm(`Delete file '${relPath}' from workspace?`)) return;
+    }
+
+    const d = await workspaceApiFetch('/api/file/delete', {
+      method: 'POST',
+      body: JSON.stringify({ path: relPath, recursive })
+    });
+    if (!d) return;
+    if (!d.success) {
+      logToTerminal(d.error || `Failed to delete ${relPath}`, 'error');
+      return;
+    }
+    logToTerminal(d.message || `Deleted ${relPath}`, 'warning');
+    if (d.status) renderState(d.status);
+  }
+
+  // ─── PER-FILE VERSION HISTORY & RESTORE MODAL ───────────
+  async function openFileHistoryModal(relPath) {
+    currentHistoryFile = relPath;
+    document.getElementById('history-modal-filename').textContent = relPath;
+    document.getElementById('history-modal-alert').classList.add('hidden');
+    document.getElementById('file-history-modal').classList.remove('hidden');
+    await refreshFileHistory();
+  }
+
+  function closeFileHistoryModal() {
+    document.getElementById('file-history-modal').classList.add('hidden');
+  }
+
+  async function refreshFileHistory() {
+    if (!currentHistoryFile) return;
+    const listEl = document.getElementById('history-modal-list');
+    const scope = document.getElementById('history-scope-select')?.value || 'branch';
+    listEl.innerHTML = '<div class="text-xs font-mono text-slate-400 py-6 text-center">Loading commit history...</div>';
+
+    const qs = new URLSearchParams({ path: currentHistoryFile, scope }).toString();
+    const d = await workspaceApiFetch(`/api/file/history?${qs}`, { method: 'GET' });
+    if (!d) return;
+    if (!d.success) {
+      listEl.innerHTML = `<div class="text-xs font-mono text-rose-600 py-6 text-center">${escHtml(d.error || 'Failed to load history.')}</div>`;
+      return;
+    }
+
+    const entries = d.history || [];
+    if (entries.length === 0) {
+      listEl.innerHTML = '<div class="text-xs font-mono text-slate-500 py-6 text-center">No committed versions found for this file in the selected scope.</div>';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    entries.forEach(entry => {
+      const card = document.createElement('div');
+      card.className = 'p-3 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-2 text-xs';
+
+      const chType = entry.change_type || 'modified';
+      const chCls = chType === 'added'
+        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        : (chType === 'deleted' ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-indigo-100 text-indigo-800 border-indigo-200');
+
+      const branchesHtml = (entry.branches || []).map(b =>
+        `<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200 font-mono text-[10px]">${escHtml(b)}</span>`
+      ).join('');
+      const mergeBadge = entry.is_merge
+        ? `<span class="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 font-semibold text-[10px]">Merge</span>`
+        : '';
+
+      const top = document.createElement('div');
+      top.className = 'flex items-center justify-between gap-2 flex-wrap';
+      top.innerHTML = `
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono font-bold border border-slate-200">${escHtml(entry.short_id)}</span>
+          <span class="px-2 py-0.5 rounded font-semibold border text-[10px] ${chCls}">${escHtml(chType)}</span>
+          ${mergeBadge}
+          ${branchesHtml}
+        </div>
+        <span class="text-[11px] font-mono text-slate-500">${escHtml(entry.timestamp || '')} · ${entry.size || 0}B</span>`;
+
+      const msgEl = document.createElement('div');
+      msgEl.className = 'font-semibold text-slate-800';
+      msgEl.textContent = entry.message || '(no commit message)';
+
+      const btns = document.createElement('div');
+      btns.className = 'flex items-center gap-1.5 pt-1 border-t border-slate-100 flex-wrap';
+
+      const mkBtn = (label, cls, handler) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = cls;
+        b.textContent = label;
+        b.addEventListener('click', handler);
+        return b;
+      };
+
+      if (chType !== 'deleted') {
+        btns.appendChild(mkBtn('View', 'px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition', () => previewFile({ type: 'commit', id: entry.commit_id }, currentHistoryFile)));
+        btns.appendChild(mkBtn('Diff vs Working', 'px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold transition', async () => {
+          await runDiffComparison({ type: 'commit', id: entry.commit_id }, { type: 'working', id: '' }, currentHistoryFile);
+          document.getElementById('diff-modal').classList.remove('hidden');
+        }));
+      }
+      if (entry.parent && entry.parent !== '-') {
+        btns.appendChild(mkBtn('Diff vs Parent', 'px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold transition', async () => {
+          await runDiffComparison({ type: 'commit', id: entry.parent }, { type: 'commit', id: entry.commit_id }, currentHistoryFile);
+          document.getElementById('diff-modal').classList.remove('hidden');
+        }));
+      }
+      if (chType !== 'deleted') {
+        const rstBtn = mkBtn('Restore Version', 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition ml-auto', () => {
+          const stageOnRestore = !!document.getElementById('history-stage-restore-chk')?.checked;
+          restoreFileVersion(currentHistoryFile, entry.commit_id, stageOnRestore, rstBtn);
+        });
+        btns.appendChild(rstBtn);
+      }
+
+      card.appendChild(top);
+      card.appendChild(msgEl);
+      card.appendChild(btns);
+      listEl.appendChild(card);
+    });
+  }
+
+  async function restoreFileVersion(relPath, commitId, stageAfter = false, btn = null, overwrite = false) {
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    try {
+      const d = await workspaceApiFetch('/api/file/restore', {
+        method: 'POST',
+        body: JSON.stringify({ path: relPath, commit_id: commitId, overwrite, stage: stageAfter })
+      });
+      if (!d) return;
+      if (d._httpStatus === 409 && d.conflict === 'dirty_working_file' && !overwrite) {
+        if (confirm(`Working file '${relPath}' has local uncommitted changes (${d.workingStatus}). Overwrite local file with version from ${String(commitId).slice(0, 7)}?`)) {
+          if (btn) btn.disabled = false;
+          return await restoreFileVersion(relPath, commitId, stageAfter, btn, true);
+        }
+        return;
+      }
+      if (!d.success) {
+        showInlineAlert('history-modal-alert', d.error || 'Failed to restore version.', false);
+        logToTerminal(d.error || 'Restore failed', 'error');
+        return;
+      }
+      const msg = d.stage_requested && !d.staged && d.stage_error
+        ? `Restored '${relPath}' cleanly, but staging failed: ${d.stage_error}`
+        : (d.message || `Restored '${relPath}'.`);
+      const okAll = !(d.stage_requested && !d.staged);
+      showInlineAlert('history-modal-alert', msg, okAll);
+      logToTerminal(msg, okAll ? 'success' : 'warning');
+      if (d.status) renderState(d.status);
+    } catch (e) {
+      logToTerminal('Restore error: ' + e.message, 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  // ─── SAFE BRANCH DELETION ───────────────────────────────
+  async function deleteSelectedBranch(force = false) {
+    const sel = document.getElementById('select-checkout-branch');
+    const branchName = sel ? sel.value : '';
+    const delBtn = document.getElementById('btn-delete-branch');
+    if (!branchName || branchName === 'main' || branchName === currentRepoState?.currentBranch) {
+      return logToTerminal('Cannot delete main or currently active branch.', 'warning');
+    }
+    if (!force && !confirm(`Delete branch '${branchName}'? Commits and file objects will be preserved.`)) return;
+
+    if (delBtn) delBtn.disabled = true;
+    try {
+      const d = await workspaceApiFetch('/api/branch/delete', {
+        method: 'POST',
+        body: JSON.stringify({ branch: branchName, force })
+      });
+      if (!d) return;
+      if (d._httpStatus === 409 && d.merged === false && !force) {
+        if (confirm(`Branch '${branchName}' has unmerged commits not in '${currentRepoState?.currentBranch}'. Force-delete branch reference anyway?`)) {
+          if (delBtn) delBtn.disabled = false;
+          return await deleteSelectedBranch(true);
+        }
+        return;
+      }
+      if (!d.success) {
+        logToTerminal(d.error || 'Branch deletion failed.', 'error');
+        return;
+      }
+      logToTerminal(d.message || `Deleted branch '${branchName}'.`, 'success');
+      if (d.status) renderState(d.status);
+    } catch (e) {
+      logToTerminal('Branch delete error: ' + e.message, 'error');
+    } finally {
+      updateDeleteBranchBtnState();
+    }
+  }
+
+  // ─── READ-ONLY MERGE PREVIEW & CONFIRMATION ─────────────
+  function renderMergePreviewBanner(container, d) {
+    const statusMap = {
+      up_to_date: { label: 'Up to Date', cls: 'border-slate-200 bg-slate-50 text-slate-700' },
+      fast_forward: { label: 'Fast-Forward Ready', cls: 'border-emerald-200 bg-emerald-50 text-emerald-900' },
+      clean_merge: { label: 'Clean 3-Way Merge Ready', cls: 'border-emerald-200 bg-emerald-50 text-emerald-900' },
+      conflicts_detected: { label: 'Conflicts Detected', cls: 'border-rose-300 bg-rose-50 text-rose-900' }
+    };
+    const meta = statusMap[d.mergeStatus] || statusMap.clean_merge;
+    container.className = `p-3 rounded-xl border text-xs space-y-1.5 ${meta.cls}`;
+    const conflictsHtml = (d.conflictingFiles || []).map(c =>
+      `<li class="font-mono text-[11px]">• ${escHtml(c.file)} <span class="px-1.5 py-0.5 rounded bg-white/80 border text-[10px] font-semibold">${escHtml(c.conflictType)}</span></li>`
+    ).join('');
+    const riskHtml = (d.overwriteRiskFiles || []).map(f =>
+      `<li class="font-mono text-[11px]">• ${escHtml(f)}</li>`
+    ).join('');
+
+    container.innerHTML = `
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="font-bold">${escHtml(meta.label)}: ${escHtml(d.currentBranch)} ← ${escHtml(d.sourceBranch)}</span>
+        <span class="text-[10px] font-mono">+${(d.addedBySource || []).length} ~${(d.modifiedBySource || []).length} -${(d.deletedBySource || []).length} · ${(d.conflictingFiles || []).length} conflict(s)</span>
+      </div>
+      ${conflictsHtml ? `<div class="pt-1"><div class="font-semibold">Diverging / Conflicting Files (incoming branch wins on C++ merge):</div><ul class="mt-0.5 space-y-0.5">${conflictsHtml}</ul></div>` : ''}
+      ${riskHtml ? `<div class="pt-1 text-amber-800"><div class="font-semibold">Uncommitted Working Files At Risk of Overwrite:</div><ul class="mt-0.5 space-y-0.5">${riskHtml}</ul></div>` : ''}`;
+  }
+
+  async function openMergePreviewModal(branchName) {
+    pendingMergeBranch = branchName;
+    const modal = document.getElementById('merge-preview-modal');
+    const body = document.getElementById('merge-preview-modal-body');
+    const confirmBtn = document.getElementById('btn-confirm-merge-exec');
+    body.innerHTML = '<div class="text-xs font-mono text-slate-400 py-4 text-center">Running read-only pre-merge check...</div>';
+    if (confirmBtn) confirmBtn.disabled = true;
+    modal.classList.remove('hidden');
+
+    const d = await workspaceApiFetch('/api/merge/preview', {
+      method: 'POST',
+      body: JSON.stringify({ branch: branchName })
+    });
+    if (!d) {
+      closeMergePreviewModal();
+      return;
+    }
+    if (!d.success) {
+      body.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-medium">${escHtml(d.error || 'Pre-merge check failed.')}</div>`;
+      return;
+    }
+
+    if (confirmBtn) confirmBtn.disabled = false;
+    const bannerWrap = document.createElement('div');
+    renderMergePreviewBanner(bannerWrap, d);
+    body.innerHTML = '';
+    body.appendChild(bannerWrap);
+
+    const summary = document.createElement('div');
+    summary.className = 'p-3 rounded-xl bg-white border border-slate-200 space-y-1.5';
+    summary.innerHTML = `
+      <div class="font-semibold text-slate-800">Merge Summary</div>
+      <div class="text-slate-600">Target branch: <span class="font-mono font-bold text-slate-900">${escHtml(d.currentBranch)}</span> ← Source branch: <span class="font-mono font-bold text-purple-700">${escHtml(d.sourceBranch)}</span></div>
+      <div class="text-[11px] text-slate-500">Added: ${(d.addedBySource || []).length} · Modified: ${(d.modifiedBySource || []).length} · Deleted: ${(d.deletedBySource || []).length} · Dirty workspace files: ${(d.dirtyWorkingFiles || []).length}</div>`;
+    body.appendChild(summary);
+  }
+
+  function closeMergePreviewModal() {
+    const modal = document.getElementById('merge-preview-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  async function confirmExecuteMerge() {
+    const branch = pendingMergeBranch;
+    const btn = document.getElementById('btn-confirm-merge-exec');
+    if (!branch || (btn && btn.disabled)) return;
+    if (btn) btn.disabled = true;
+    try {
+      closeMergePreviewModal();
+      await executeCmd(['merge', branch]);
+    } finally {
+      pendingMergeBranch = '';
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  // ─── INITIAL AUTH & WORKSPACE STATE SETUP ───────────────
   // ═════════════════════════════════════════════════════════
   // BRANCHLITE COLLABORATE - CLIENT-SIDE ENGINE
   // ═════════════════════════════════════════════════════════
   let collabToken = localStorage.getItem('bl_collab_token') || null;
+  let activeRepoId = collabToken ? (localStorage.getItem('bl_active_repo_id') || '') : '';
   let collabUser = null;
   let activeMainSection = 'workspace';
   let authCurrentTab = 'login';
@@ -1917,13 +3293,28 @@
   let currentCollabFile = null;
   let conflictData = null;
 
-  function collabHeaders() {
-    const h = { 'Content-Type': 'application/json' };
+  function setActiveRepoId(repoId) {
+    activeRepoId = (collabToken && repoId && repoId !== 'guest_default') ? String(repoId) : '';
+    if (activeRepoId) {
+      localStorage.setItem('bl_active_repo_id', activeRepoId);
+    } else {
+      localStorage.removeItem('bl_active_repo_id');
+    }
+  }
+
+  function workspaceHeaders(includeContentType = true) {
+    const h = {};
+    if (includeContentType) h['Content-Type'] = 'application/json';
     if (collabToken) {
       h['Authorization'] = 'Bearer ' + collabToken;
       h['X-Collab-Token'] = collabToken;
+      if (activeRepoId) h['X-Repo-Id'] = activeRepoId;
     }
     return h;
+  }
+
+  function collabHeaders() {
+    return workspaceHeaders(true);
   }
 
   function formatTime(isoStr) {
@@ -1937,9 +3328,32 @@
   }
 
   // ─── AUTHENTICATION ─────────────────────────────────────
+  let handlingUnauth = false;
+
+  async function handleUnauthorizedResponse(message = 'Your session expired or is invalid. Please sign in again.') {
+    if (handlingUnauth) return;
+    handlingUnauth = true;
+    try {
+      collabToken = null;
+      collabUser = null;
+      localStorage.removeItem('bl_collab_token');
+      setActiveRepoId('');
+      renderUserNav();
+      switchMainSection('workspace');
+      await fetchStatus();
+      openAuthModal('login');
+      showInlineAlert('auth-alert', message, false);
+      logToTerminal(message, 'warning');
+    } finally {
+      handlingUnauth = false;
+    }
+  }
+
   async function checkAuthStatus() {
     if (!collabToken) {
+      setActiveRepoId('');
       renderUserNav();
+      await fetchStatus();
       return;
     }
     try {
@@ -1948,16 +3362,21 @@
       if (d.authenticated && d.user) {
         collabUser = d.user;
         renderUserNav();
+        await fetchStatus();
         checkUnreadNotifications();
+        switchMainSection('dashboard');
       } else {
         collabToken = null;
         collabUser = null;
         localStorage.removeItem('bl_collab_token');
+        setActiveRepoId('');
         renderUserNav();
+        await fetchStatus();
       }
     } catch (e) {
       console.warn('Auth check error:', e);
       renderUserNav();
+      await fetchStatus();
     }
   }
 
@@ -1971,7 +3390,7 @@
             <div class="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-2xs" style="background-color: ${collabUser.avatar_color || '#6366f1'}">
               ${(collabUser.display_name || collabUser.username || 'U')[0].toUpperCase()}
             </div>
-            <div class="flex flex-col text-left leading-none">
+            <div class="hidden sm:flex flex-col text-left leading-none">
               <span class="text-xs font-bold text-slate-800">${escHtml(collabUser.display_name || collabUser.username)}</span>
               <span class="text-[10px] font-mono text-indigo-600 font-semibold">@${escHtml(collabUser.username)}</span>
             </div>
@@ -1982,14 +3401,17 @@
         </div>`;
     } else {
       nav.innerHTML = `
-        <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition active:scale-95" onclick="openAuthModal()">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-          <span>Sign In / Join</span>
+        <button class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition active:scale-95 whitespace-nowrap" onclick="openAuthModal()">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+          <span class="hidden sm:inline">Sign In / Join</span>
+          <span class="sm:hidden">Sign In</span>
         </button>`;
     }
   }
 
   function openAuthModal(mode = 'login') {
+    const welcomeCard = document.getElementById('tour-welcome-banner');
+    if (welcomeCard) welcomeCard.classList.add('hidden');
     switchAuthTab(mode);
     const alertBox = document.getElementById('auth-alert');
     if (alertBox) alertBox.classList.add('hidden');
@@ -2055,10 +3477,14 @@
         collabToken = d.token;
         collabUser = d.user;
         localStorage.setItem('bl_collab_token', collabToken);
+        setActiveRepoId('');
         renderUserNav();
         closeAuthModal();
+        await fetchStatus();
+        checkUnreadNotifications();
         logToTerminal(`✓ Welcome to BranchLite Collaborate, ${collabUser.display_name}!`, 'success');
-        if (activeMainSection !== 'workspace') switchMainSection(activeMainSection);
+        const targetSection = pendingAuthSection || (activeMainSection !== 'workspace' ? activeMainSection : 'dashboard');
+        switchMainSection(targetSection);
       }
     } catch (e) {
       alertBox.textContent = 'Network or server error: ' + e.message;
@@ -2080,15 +3506,27 @@
     collabToken = null;
     collabUser = null;
     localStorage.removeItem('bl_collab_token');
+    setActiveRepoId('');
     renderUserNav();
     switchMainSection('workspace');
-    logToTerminal('Logged out of BranchLite Collaborate.', 'info');
+    await fetchStatus();
+    logToTerminal('Logged out of BranchLite Collaborate — returned to Guest Workspace.', 'info');
   }
 
   // ─── MAIN SECTION SWITCHER ──────────────────────────────
+  let pendingAuthSection = null;
+
   function switchMainSection(section) {
+    // Check auth BEFORE switching away from workspace so protected panels don't render empty under modal
+    if (section !== 'workspace' && !collabUser) {
+      pendingAuthSection = section;
+      openAuthModal();
+      return;
+    }
+
+    pendingAuthSection = null;
     activeMainSection = section;
-    const sections = ['workspace', 'repos', 'friends', 'friend-requests', 'shared-with-me', 'shared-by-me', 'contributors', 'notifications', 'profile'];
+    const sections = ['dashboard', 'workspace', 'repos', 'friends', 'friend-requests', 'shared-with-me', 'shared-by-me', 'contributors', 'notifications', 'profile'];
 
     sections.forEach(s => {
       const el = document.getElementById(s === 'workspace' ? 'view-workspace' : `view-${s}`);
@@ -2106,13 +3544,8 @@
       }
     });
 
-    // Check auth on non-workspace sections
-    if (section !== 'workspace' && !collabUser) {
-      openAuthModal();
-      return;
-    }
-
-    if (section === 'repos') loadCollabRepos();
+    if (section === 'dashboard') loadDashboard();
+    else if (section === 'repos') loadCollabRepos();
     else if (section === 'friends') loadFriends();
     else if (section === 'friend-requests') loadFriendRequests();
     else if (section === 'shared-with-me') loadSharedWithMe();
@@ -2120,6 +3553,130 @@
     else if (section === 'contributors') loadContributors();
     else if (section === 'notifications') loadNotifications();
     else if (section === 'profile') loadProfile();
+  }
+
+  // ─── PERSONALIZED DASHBOARD ─────────────────────────────
+  async function loadDashboard() {
+    if (!collabUser) return;
+    try {
+      const r = await fetch('/api/dashboard/summary', { headers: collabHeaders() });
+      if (r.status === 401) {
+        await handleUnauthorizedResponse();
+        return;
+      }
+      const d = await r.json();
+      if (!d.success) return;
+
+      const u = d.user || collabUser;
+      const st = d.stats || {};
+      const av = document.getElementById('dash-avatar');
+      if (av) {
+        av.style.backgroundColor = u.avatar_color || '#6366f1';
+        av.textContent = (u.display_name || u.username || 'U')[0].toUpperCase();
+      }
+      document.getElementById('dash-welcome-title').textContent = `Welcome back, ${u.display_name || u.username}`;
+      document.getElementById('dash-username-pill').textContent = `@${u.username}`;
+
+      document.getElementById('dash-stat-repos').textContent = st.total_repositories ?? 0;
+      document.getElementById('dash-stat-commits').textContent = st.total_commits ?? 0;
+      document.getElementById('dash-stat-branches').textContent = st.total_branches ?? 0;
+      document.getElementById('dash-stat-notifs').textContent = st.unread_notifications ?? 0;
+
+      // Repositories quick list
+      const rList = document.getElementById('dash-repos-list');
+      const repos = d.repositories || [];
+      if (repos.length === 0) {
+        rList.innerHTML = `<div class="text-xs text-slate-400 font-mono py-6 text-center">No repositories yet. Click "New Repository" to create one.</div>`;
+      } else {
+        rList.innerHTML = '';
+        repos.slice(0, 5).forEach(repo => {
+          const isOpen = repo.id === activeRepoId;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl border ' + (isOpen ? 'bg-indigo-50/70 border-indigo-300' : 'bg-slate-50/60 border-slate-200 hover:border-indigo-200');
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-slate-900 truncate">${escHtml(repo.name)}</span>
+                ${isOpen ? '<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-indigo-600 text-white">Open</span>' : ''}
+              </div>
+              <div class="text-[11px] font-mono text-slate-500 mt-0.5">
+                branch: ${escHtml(repo.current_branch || 'uninit')} · ${repo.commit_count || 0} commits · ${repo.disk_file_count || 0} files
+              </div>
+            </div>
+            <button type="button" onclick="switchCollabRepo('${escAttr(repo.id)}', true)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 transition shrink-0">
+              Open
+            </button>`;
+          rList.appendChild(row);
+        });
+      }
+
+      // Recent commits
+      const cList = document.getElementById('dash-commits-list');
+      const commits = d.recent_commits || [];
+      if (commits.length === 0) {
+        cList.innerHTML = `<div class="text-xs text-slate-400 font-mono py-6 text-center">No C++ commits yet across your repositories.</div>`;
+      } else {
+        cList.innerHTML = '';
+        commits.forEach(c => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-xs';
+          item.innerHTML = `
+            <div class="min-w-0">
+              <div class="font-semibold text-slate-800 truncate">${escHtml(c.message || '(no message)')}</div>
+              <div class="text-[11px] font-mono text-slate-500">${escHtml(c.repo_name)} · <span class="text-indigo-600">${escHtml(c.id.substring(0, 7))}</span> · ${c.file_count || 0} files</div>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400 shrink-0">${escHtml(c.time || '')}</span>`;
+          cList.appendChild(item);
+        });
+      }
+
+      // Active branches
+      const bList = document.getElementById('dash-branches-list');
+      const branches = d.active_branches || [];
+      if (branches.length === 0) {
+        bList.innerHTML = `<div class="text-xs text-slate-400 font-mono py-6 text-center">No initialized branches yet.</div>`;
+      } else {
+        bList.innerHTML = '';
+        branches.forEach(b => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50/70 border border-slate-200 text-xs';
+          row.innerHTML = `
+            <div class="min-w-0 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-mono font-semibold ${b.is_head ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-white text-slate-700 border border-slate-200'}">${escHtml(b.branch_name)}</span>
+              <span class="text-[11px] text-slate-600 truncate">${escHtml(b.repo_name)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[10px] font-mono text-slate-400">${b.tip ? escHtml(b.tip.substring(0, 7)) : 'empty'}</span>
+              <button type="button" onclick="switchCollabRepo('${escAttr(b.repo_id)}', true)" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 transition">
+                Open
+              </button>
+            </div>`;
+          bList.appendChild(row);
+        });
+      }
+
+      // Recent activity
+      const aList = document.getElementById('dash-activity-list');
+      const activity = d.recent_activity || [];
+      if (activity.length === 0) {
+        aList.innerHTML = `<div class="text-xs text-slate-400 font-mono py-6 text-center">No recent activity recorded yet.</div>`;
+      } else {
+        aList.innerHTML = '';
+        activity.forEach(a => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/70 border border-slate-200 text-xs';
+          item.innerHTML = `
+            <div class="min-w-0">
+              <div class="font-semibold text-slate-800">${escHtml(a.title)}</div>
+              <div class="text-[11px] text-slate-500 truncate">${escHtml(a.detail)}</div>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400 shrink-0">${escHtml(formatTime(a.timestamp))}</span>`;
+          aList.appendChild(item);
+        });
+      }
+    } catch (e) {
+      console.warn('Dashboard load failed:', e);
+    }
   }
 
   // ─── REPOSITORIES ───────────────────────────────────────
@@ -2132,24 +3689,94 @@
     const name = document.getElementById('input-repo-name').value.trim();
     const desc = document.getElementById('input-repo-desc').value.trim();
     if (!name) return alert('Repository name is required');
+    const btn = document.getElementById('btn-create-repo');
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
     try {
       const r = await fetch('/api/collab/repo_create', {
         method: 'POST',
         headers: collabHeaders(),
         body: JSON.stringify({ name, description: desc })
       });
+      if (r.status === 401) {
+        await handleUnauthorizedResponse();
+        return;
+      }
       const d = await r.json();
       if (d.success) {
         document.getElementById('input-repo-name').value = '';
         document.getElementById('input-repo-desc').value = '';
         toggleNewRepoForm();
+        if (d.repository && d.repository.id) {
+          setActiveRepoId(d.repository.id);
+        }
+        if (d.status) renderState(d.status);
         loadCollabRepos();
-        logToTerminal(`✓ Remote repository '${name}' created.`, 'success');
+        logToTerminal(`✓ Created isolated repository '${name}' and set as active workspace.`, 'success');
       } else {
         alert(d.error || 'Failed to create repository');
       }
     } catch (e) {
       alert('Error: ' + e.message);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function switchCollabRepo(repoId, openWorkspace = true) {
+    try {
+      const r = await fetch('/api/collab/repo_switch', {
+        method: 'POST',
+        headers: collabHeaders(),
+        body: JSON.stringify({ repo_id: repoId })
+      });
+      if (r.status === 401) {
+        await handleUnauthorizedResponse();
+        return;
+      }
+      const d = await r.json();
+      if (!d.success) {
+        alert(d.error || 'Unable to switch repository.');
+        return;
+      }
+      setActiveRepoId(repoId);
+      if (d.status) renderState(d.status);
+      logToTerminal(d.message || 'Switched repository.', 'success');
+      if (openWorkspace) {
+        switchMainSection('workspace');
+      } else if (activeMainSection === 'repos') {
+        loadCollabRepos();
+      }
+    } catch (e) {
+      alert('Switch failed: ' + e.message);
+    }
+  }
+
+  async function deleteCollabRepo(repoId, repoName) {
+    if (!confirm(`Delete repository "${repoName}" and its isolated files permanently?`)) return;
+    try {
+      const r = await fetch('/api/collab/repo_delete', {
+        method: 'POST',
+        headers: collabHeaders(),
+        body: JSON.stringify({ repo_id: repoId })
+      });
+      if (r.status === 401) {
+        await handleUnauthorizedResponse();
+        return;
+      }
+      const d = await r.json();
+      if (!d.success) {
+        alert(d.error || 'Failed to delete repository.');
+        return;
+      }
+      if (activeRepoId === repoId) {
+        setActiveRepoId('');
+        await fetchStatus();
+      }
+      loadCollabRepos();
+      logToTerminal(d.message || `Deleted '${repoName}'.`, 'warning');
+    } catch (e) {
+      alert('Delete error: ' + e.message);
     }
   }
 
@@ -2159,35 +3786,56 @@
     grid.innerHTML = '<div class="text-xs text-slate-400 font-mono py-8">Loading repositories...</div>';
     try {
       const r = await fetch('/api/collab/repos', { headers: collabHeaders() });
+      if (r.status === 401) {
+        await handleUnauthorizedResponse();
+        return;
+      }
       const d = await r.json();
       if (d.success) {
         const repos = d.repositories || [];
         if (repos.length === 0) {
           grid.innerHTML = `
             <div class="col-span-full bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center space-y-2">
-              <p class="text-sm font-bold text-slate-700">No remote repositories yet</p>
-              <p class="text-xs text-slate-500">Create a repository above or share files directly from your workspace!</p>
+              <p class="text-sm font-bold text-slate-700">No repositories yet</p>
+              <p class="text-xs text-slate-500">Click "New Repository" above to create an isolated BranchLite workspace.</p>
             </div>`;
           return;
         }
         grid.innerHTML = '';
         repos.forEach(repo => {
+          const isCurrent = repo.id === activeRepoId;
           const card = document.createElement('div');
-          card.className = 'bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:shadow-card-hover transition space-y-3';
+          card.className = 'bg-white p-4 rounded-2xl border shadow-sm hover:shadow-card-hover transition space-y-3 ' + (isCurrent ? 'border-indigo-400 ring-2 ring-indigo-100' : 'border-slate-200');
           card.innerHTML = `
-            <div class="flex items-center justify-between">
-              <span class="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 font-bold text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 font-bold text-xs shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
               </span>
-              <span class="text-[10px] font-mono text-slate-400">${repo.file_count || 0} files</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold ${isCurrent ? 'bg-indigo-600 text-white' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                ${isCurrent ? 'Active Workspace' : 'Isolated'}
+              </span>
             </div>
             <div>
-              <h4 class="text-sm font-bold text-slate-900">${escHtml(repo.name)}</h4>
+              <h4 class="text-sm font-bold text-slate-900 truncate">${escHtml(repo.name)}</h4>
               <p class="text-xs text-slate-500 line-clamp-2 mt-0.5">${escHtml(repo.description || 'No description')}</p>
             </div>
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-400">
-              <span>Created ${formatTime(repo.created_at)}</span>
-              <span class="text-emerald-600 font-semibold">Active</span>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-500">
+              <span>branch: ${escHtml(repo.current_branch || 'uninit')}</span>
+              <span>·</span>
+              <span>${repo.commit_count || 0} commits</span>
+              <span>·</span>
+              <span>${repo.disk_file_count || 0} files</span>
+            </div>
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono text-slate-400 truncate">${formatTime(repo.updated_at || repo.created_at)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="switchCollabRepo('${escAttr(repo.id)}', true)" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] rounded-lg transition active:scale-95">
+                  Open
+                </button>
+                <button type="button" onclick="deleteCollabRepo('${escAttr(repo.id)}', '${escAttr(repo.name)}')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-[11px] rounded-lg border border-rose-200 transition active:scale-95">
+                  Delete
+                </button>
+              </div>
             </div>`;
           grid.appendChild(card);
         });
@@ -2996,7 +4644,108 @@
     } catch (e) {}
   }
 
-  // ─── PROFILE ────────────────────────────────────────────
+  // ─── PROFILE & ACCOUNT SETTINGS ─────────────────────────
+  function showInlineAlert(boxId, message, ok = true) {
+    const el = document.getElementById(boxId);
+    if (!el) return;
+    el.textContent = message;
+    el.className = 'p-2.5 rounded-xl text-xs font-medium border ' + (ok ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200');
+    el.classList.remove('hidden');
+  }
+
+  function selectAvatarColor(hex) {
+    const input = document.getElementById('profile-edit-color');
+    if (input) input.value = hex;
+    document.querySelectorAll('#profile-color-swatches button').forEach(b => {
+      if ((b.getAttribute('data-color') || '').toLowerCase() === (hex || '').toLowerCase()) {
+        b.classList.add('ring-2', 'ring-slate-900', 'scale-110');
+      } else {
+        b.classList.remove('ring-2', 'ring-slate-900', 'scale-110');
+      }
+    });
+  }
+
+  async function saveProfileSettings() {
+    if (!collabUser) return;
+    const displayName = (document.getElementById('profile-edit-name').value || '').trim();
+    const avatarColor = (document.getElementById('profile-edit-color').value || '').trim();
+    if (!displayName) {
+      showInlineAlert('profile-settings-alert', 'Display name cannot be empty.', false);
+      return;
+    }
+    const btn = document.getElementById('btn-save-profile');
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    try {
+      const r = await fetch('/api/auth/profile', {
+        method: 'POST',
+        headers: collabHeaders(),
+        body: JSON.stringify({ display_name: displayName, avatar_color: avatarColor })
+      });
+      if (r.status === 401) {
+        await handleUnauthorizedResponse();
+        return;
+      }
+      const d = await r.json();
+      if (!d.success) {
+        showInlineAlert('profile-settings-alert', d.error || 'Failed to update profile.', false);
+        return;
+      }
+      collabUser = d.user;
+      renderUserNav();
+      loadProfile();
+      showInlineAlert('profile-settings-alert', d.message || 'Profile updated successfully.', true);
+      logToTerminal('✓ Profile settings saved.', 'success');
+    } catch (e) {
+      showInlineAlert('profile-settings-alert', 'Error: ' + e.message, false);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function submitPasswordChange() {
+    if (!collabUser) return;
+    const curr = document.getElementById('profile-curr-password').value;
+    const npw = document.getElementById('profile-new-password').value;
+    const cpw = document.getElementById('profile-confirm-password').value;
+    if (!curr || !npw) {
+      showInlineAlert('password-settings-alert', 'Please fill in current and new passwords.', false);
+      return;
+    }
+    if (npw !== cpw) {
+      showInlineAlert('password-settings-alert', 'New passwords do not match.', false);
+      return;
+    }
+    const btn = document.getElementById('btn-change-password');
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    try {
+      const r = await fetch('/api/auth/password', {
+        method: 'POST',
+        headers: collabHeaders(),
+        body: JSON.stringify({ current_password: curr, new_password: npw })
+      });
+      if (r.status === 401) {
+        await handleUnauthorizedResponse();
+        return;
+      }
+      const d = await r.json();
+      if (!d.success) {
+        showInlineAlert('password-settings-alert', d.error || 'Password update failed.', false);
+        return;
+      }
+      document.getElementById('profile-curr-password').value = '';
+      document.getElementById('profile-new-password').value = '';
+      document.getElementById('profile-confirm-password').value = '';
+      showInlineAlert('password-settings-alert', d.message || 'Password updated successfully.', true);
+      logToTerminal('✓ Password changed cleanly.', 'success');
+    } catch (e) {
+      showInlineAlert('password-settings-alert', 'Error: ' + e.message, false);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function loadProfile() {
     if (!collabUser) return;
     document.getElementById('profile-display-name').textContent = collabUser.display_name;
@@ -3008,20 +4757,190 @@
     avatar.style.backgroundColor = collabUser.avatar_color || '#6366f1';
     avatar.textContent = (collabUser.display_name || collabUser.username)[0].toUpperCase();
 
+    const nameInput = document.getElementById('profile-edit-name');
+    if (nameInput) nameInput.value = collabUser.display_name || collabUser.username;
+    selectAvatarColor(collabUser.avatar_color || '#6366f1');
+
+    const pAlert = document.getElementById('profile-settings-alert');
+    const pwAlert = document.getElementById('password-settings-alert');
+    if (pAlert) pAlert.classList.add('hidden');
+    if (pwAlert) pwAlert.classList.add('hidden');
+
     // Load stats
     try {
-      const [fRes, shRes, cRes] = await Promise.all([
+      const [fRes, shRes, cRes, dRes] = await Promise.all([
         fetch('/api/friends/list', { headers: collabHeaders() }),
         fetch('/api/collab/shared_by_me', { headers: collabHeaders() }),
-        fetch('/api/collab/contributors', { headers: collabHeaders() })
+        fetch('/api/collab/contributors', { headers: collabHeaders() }),
+        fetch('/api/dashboard/summary', { headers: collabHeaders() })
       ]);
-      const [fData, shData, cData] = await Promise.all([fRes.json(), shRes.json(), cRes.json()]);
+      if (fRes.status === 401 || shRes.status === 401 || cRes.status === 401 || dRes.status === 401) {
+        await handleUnauthorizedResponse();
+        return;
+      }
+      const [fData, shData, cData, dData] = await Promise.all([fRes.json(), shRes.json(), cRes.json(), dRes.json()]);
+      document.getElementById('profile-stat-repos').textContent = dData?.stats?.total_repositories ?? 0;
       document.getElementById('profile-stat-friends').textContent = (fData.friends || []).length;
       document.getElementById('profile-stat-shares').textContent = (shData.shares || []).length;
 
       const myCommits = (cData.contributors || []).find(c => c.author_id === collabUser.id);
       document.getElementById('profile-stat-commits').textContent = myCommits ? myCommits.commit_count : 0;
     } catch (e) {}
+  }
+
+  // ═════════════════════════════════════════════════════════
+  // PHASE 5 STEP 4: FIRST-TIME GUIDED TOUR
+  // ═════════════════════════════════════════════════════════
+  const BL_TOUR_KEY = 'bl_tour_completed_v1';
+  let currentTourStep = 0;
+  let activeTourHighlightEl = null;
+
+  const GUIDED_TOUR_STEPS = [
+    {
+      title: 'Dashboard',
+      target: '#tab-dashboard',
+      desc: 'Your personalized home screen showing repository stats, recent commits, active branches, and recent workspace activity.',
+      onEnter: () => {}
+    },
+    {
+      title: 'Repository Creation',
+      target: '#tab-repos',
+      desc: 'Create new isolated repositories, switch between projects cleanly, or delete old repositories without affecting other workspaces.',
+      onEnter: () => {}
+    },
+    {
+      title: 'File Explorer',
+      target: '#tab-btn-explorer',
+      desc: 'Browse files across branches, commits, staging, or working folders. You can also upload directly into nested folders from Staging.',
+      onEnter: () => {
+        if (typeof switchMainSection === 'function') switchMainSection('workspace');
+        if (typeof switchRightTab === 'function') switchRightTab('explorer');
+      }
+    },
+    {
+      title: 'Staging',
+      target: '#btn-staging-stage-all',
+      desc: 'Create, edit, rename, delete, or upload files, inspect live status badges, and stage individual files or Stage All dirty changes.',
+      onEnter: () => {
+        if (typeof switchMainSection === 'function') switchMainSection('workspace');
+        if (typeof switchRightTab === 'function') switchRightTab('staging');
+      }
+    },
+    {
+      title: 'Commits',
+      target: '#btn-commit-action',
+      desc: 'Write a clear commit message and record staged changes into an immutable snapshot in your repository.',
+      onEnter: () => {
+        if (typeof switchMainSection === 'function') switchMainSection('workspace');
+      }
+    },
+    {
+      title: 'Branch Management',
+      target: '#select-checkout-branch',
+      desc: 'Create feature branches, switch active branches with Checkout, or safely remove merged non-active branches.',
+      onEnter: () => {
+        if (typeof switchMainSection === 'function') switchMainSection('workspace');
+      }
+    },
+    {
+      title: 'Merging',
+      target: '#btn-merge-action',
+      desc: 'Run a read-only pre-merge check and preview differences or conflict warnings before confirming a merge into your active branch.',
+      onEnter: () => {
+        if (typeof switchMainSection === 'function') switchMainSection('workspace');
+      }
+    },
+    {
+      title: 'Commit History',
+      target: '#commitList',
+      desc: 'Inspect your visual commit timeline, compare diffs across commits, or open per-file History to restore earlier file versions safely.',
+      onEnter: () => {
+        if (typeof switchMainSection === 'function') switchMainSection('workspace');
+        if (typeof switchRightTab === 'function') switchRightTab('staging');
+      }
+    }
+  ];
+
+  function clearTourHighlight() {
+    if (activeTourHighlightEl) {
+      activeTourHighlightEl.classList.remove('bl-tour-highlight');
+      activeTourHighlightEl = null;
+    }
+  }
+
+  function renderTourStep() {
+    const card = document.getElementById('guided-tour-card');
+    if (!card) return;
+    const total = GUIDED_TOUR_STEPS.length;
+    if (currentTourStep < 0) currentTourStep = 0;
+    if (currentTourStep >= total) currentTourStep = total - 1;
+
+    const step = GUIDED_TOUR_STEPS[currentTourStep];
+    clearTourHighlight();
+    if (typeof step.onEnter === 'function') {
+      try { step.onEnter(); } catch (e) {}
+    }
+
+    document.getElementById('tour-step-progress').textContent = `Step ${currentTourStep + 1} of ${total}`;
+    document.getElementById('tour-step-title').textContent = step.title;
+    document.getElementById('tour-step-desc').textContent = step.desc;
+
+    const prevBtn = document.getElementById('btn-tour-prev');
+    const nextBtn = document.getElementById('btn-tour-next');
+    if (prevBtn) prevBtn.disabled = currentTourStep === 0;
+    if (nextBtn) nextBtn.textContent = currentTourStep === total - 1 ? 'Finish Tour' : 'Next';
+
+    const targetEl = document.querySelector(step.target);
+    if (targetEl) {
+      activeTourHighlightEl = targetEl;
+      targetEl.classList.add('bl-tour-highlight');
+      try {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      } catch (e) {}
+    }
+
+    card.classList.remove('hidden');
+  }
+
+  function startGuidedTour(stepIdx = 0) {
+    const welcome = document.getElementById('tour-welcome-banner');
+    if (welcome) welcome.classList.add('hidden');
+    currentTourStep = Number(stepIdx) || 0;
+    renderTourStep();
+  }
+
+  function nextTourStep() {
+    if (currentTourStep >= GUIDED_TOUR_STEPS.length - 1) {
+      skipGuidedTour();
+      return;
+    }
+    currentTourStep += 1;
+    renderTourStep();
+  }
+
+  function prevTourStep() {
+    if (currentTourStep <= 0) return;
+    currentTourStep -= 1;
+    renderTourStep();
+  }
+
+  function skipGuidedTour() {
+    clearTourHighlight();
+    const welcome = document.getElementById('tour-welcome-banner');
+    const card = document.getElementById('guided-tour-card');
+    if (welcome) welcome.classList.add('hidden');
+    if (card) card.classList.add('hidden');
+    try { localStorage.setItem(BL_TOUR_KEY, '1'); } catch (e) {}
+  }
+
+  function maybeShowWelcomeTour() {
+    try {
+      if (localStorage.getItem(BL_TOUR_KEY) === '1') return;
+    } catch (e) {}
+    const authModal = document.getElementById('auth-modal');
+    if (authModal && !authModal.classList.contains('hidden')) return;
+    const welcome = document.getElementById('tour-welcome-banner');
+    if (welcome) welcome.classList.remove('hidden');
   }
 
   // Initialize collaborate check and route-based auth modal triggers
@@ -3038,6 +4957,7 @@
         logToTerminal('Guest Workspace active — try BranchLite commands now (Phase 3 guided demo coming soon).', 'info');
       }
     }
+    maybeShowWelcomeTour();
   });
 </script>
 </body>

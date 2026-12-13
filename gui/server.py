@@ -7,6 +7,10 @@ import shutil
 import base64
 import urllib.parse
 import threading
+import re
+import ntpath
+import time
+from collections import deque
 from pathlib import Path
 
 # Add gui directory to path so collaborate_db can be imported directly
@@ -35,6 +39,186 @@ def get_repo_lock(repo_dir: Path) -> threading.Lock:
 
 # Allowed subcommands for BranchLite C++ engine execution
 ALLOWED_COMMANDS = {"init", "add", "commit", "log", "branch", "checkout", "merge", "reset", "--help", "-h"}
+
+RESERVED_REPO_NAMES = {".branchlite", ".git", ".vscode", "__pycache__", "collab_data"}
+GENERATED_FILE_EXTS = {".exe", ".pyc", ".pyo"}
+MAX_TEXT_EDIT_BYTES = 2 * 1024 * 1024   # 2 MB limit for inline save
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024     # 10 MB limit for upload
+BRANCH_NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+COMMIT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+MAX_DAG_VISITED = 5000
+
+
+def validate_branch_name(raw_branch: str) -> str:
+    """Validate flat branch name inside .branchlite/branches/ without traversal or flag injection."""
+    if not isinstance(raw_branch, str):
+        raise ValueError("Branch name must be a string.")
+    name = raw_branch.strip()
+    if not name or name in (".", "..") or name.upper() == "HEAD":
+        raise ValueError("Invalid branch name.")
+    if "/" in name or "\\" in name or ":" in name or "\x00" in name or name.startswith("-"):
+        raise PermissionError("Unsafe characters in branch name.")
+    if not BRANCH_NAME_RE.match(name):
+        raise ValueError("Branch name may only contain letters, numbers, dots, underscores, and hyphens (max 64 chars).")
+    return name
+
+
+def validate_commit_id(raw_commit: str, allow_head: bool = False) -> str:
+    """Validate commit identifier safely."""
+    if not isinstance(raw_commit, str):
+        raise ValueError("Commit ID must be a string.")
+    cid = raw_commit.strip()
+    if allow_head and cid == "HEAD":
+        return "HEAD"
+    if not cid or cid in (".", "..") or "/" in cid or "\\" in cid or "\x00" in cid:
+        raise ValueError("Invalid commit ID.")
+    if not COMMIT_ID_RE.match(cid):
+        raise ValueError("Malformed commit ID.")
+    return cid
+
+
+def _normalize_win_perms(target: Path):
+    """Clear read-only attributes on a file or subtree before Windows delete/move."""
+    try:
+        os.chmod(target, 0o777)
+    except Exception:
+        pass
+    if target.is_dir():
+        for p in list(target.rglob("*")):
+            try:
+                if not p.is_symlink():
+                    os.chmod(p, 0o777)
+            except Exception:
+                pass
+
+
+def _safe_rmtree(target: Path, attempts: int = 6, delay: float = 0.12):
+    """Remove directory subtree with permission normalization and short retries for transient Windows/OneDrive locks."""
+    last_err = None
+    for i in range(attempts):
+        if not target.exists():
+            return
+        _normalize_win_perms(target)
+        try:
+            shutil.rmtree(target)
+            return
+        except (PermissionError, OSError) as e:
+            last_err = e
+            if i < attempts - 1:
+                time.sleep(delay * (i + 1))
+    if target.exists() and last_err is not None:
+        raise last_err
+
+
+def _safe_unlink(target: Path, attempts: int = 5, delay: float = 0.1):
+    """Unlink a file with permission normalization and short retries for transient Windows locks."""
+    last_err = None
+    for i in range(attempts):
+        if not target.exists():
+            return
+        try:
+            os.chmod(target, 0o777)
+        except Exception:
+            pass
+        try:
+            target.unlink()
+            return
+        except (PermissionError, OSError) as e:
+            last_err = e
+            if i < attempts - 1:
+                time.sleep(delay * (i + 1))
+    if target.exists() and last_err is not None:
+        raise last_err
+
+
+def _safe_rename(src: Path, dst: Path, attempts: int = 5, delay: float = 0.12):
+    """Rename file or directory with short retries for transient Windows/OneDrive locks."""
+    last_err = None
+    for i in range(attempts):
+        _normalize_win_perms(src)
+        try:
+            src.rename(dst)
+            return
+        except (PermissionError, OSError) as e:
+            last_err = e
+            if i < attempts - 1:
+                time.sleep(delay * (i + 1))
+    if last_err is not None:
+        raise last_err
+
+
+def fnv1a64_bytes(raw: bytes) -> str:
+    """Compute exact 64-bit FNV-1a hash matching C++ Hash::fnv1a."""
+    h = 14695981039346656037
+    prime = 1099511628211
+    mask = 0xFFFFFFFFFFFFFFFF
+    for b in raw:
+        h = (h ^ b) & mask
+        h = (h * prime) & mask
+    return f"{h:016x}"
+
+
+def is_excluded_rel_parts(parts: tuple[str, ...]) -> bool:
+    if not parts:
+        return True
+    for i, part in enumerate(parts):
+        low = part.lower()
+        if low in RESERVED_REPO_NAMES:
+            return True
+        if i == len(parts) - 1 and Path(low).suffix in GENERATED_FILE_EXTS:
+            return True
+    return False
+
+
+def resolve_repo_relative_path(repo_dir: Path, raw_path: str, allow_trailing_slash: bool = False) -> tuple[Path, str]:
+    """
+    Validate and resolve a repo-relative path safely.
+    Blocks path traversal, leading slashes, Windows drive/UNC syntax, symlinks,
+    VCS/editor metadata directories, and generated binaries.
+    """
+    if not isinstance(raw_path, str):
+        raise ValueError("Path must be a string.")
+    raw = raw_path.strip()
+    if allow_trailing_slash:
+        raw = raw.rstrip("/\\")
+    if not raw or "\x00" in raw:
+        raise ValueError("Invalid empty or malformed path.")
+    if raw.startswith("/") or raw.startswith("\\") or ntpath.splitdrive(raw)[0]:
+        raise PermissionError("Absolute or drive-qualified paths are not permitted.")
+
+    norm = raw.replace("\\", "/")
+    parts = norm.split("/")
+    if len(parts) > 16 or len(norm) > 240:
+        raise ValueError("Path exceeds maximum allowed depth or length.")
+
+    win_reserved = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
+    for part in parts:
+        if not part or part in (".", "..") or len(part) > 128 or ":" in part:
+            raise PermissionError("Path traversal or invalid segment detected.")
+        if any(ord(ch) < 32 for ch in part):
+            raise ValueError("Control characters are not allowed in path names.")
+        if part.split(".")[0].lower() in win_reserved:
+            raise ValueError(f"Reserved filename '{part}' is not permitted.")
+
+    if is_excluded_rel_parts(tuple(parts)):
+        raise PermissionError("Access to protected VCS/editor metadata or generated binary paths is forbidden.")
+
+    repo_root = repo_dir.resolve()
+    cur = repo_root
+    for part in parts:
+        cur = cur / part
+        if cur.exists() and cur.is_symlink():
+            raise PermissionError("Symbolic links are not permitted.")
+
+    resolved = cur.resolve(strict=False)
+    try:
+        resolved.relative_to(repo_root)
+    except ValueError:
+        raise PermissionError("Path traversal attempt detected.")
+    if resolved == repo_root:
+        raise ValueError("Path cannot refer to repository root.")
+
+    return resolved, "/".join(parts)
 
 class BranchLiteHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
@@ -65,7 +249,7 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
         except Exception:
             return {}
 
-    def get_auth_user(self):
+    def get_auth_token(self):
         token = None
         auth_header = self.headers.get('Authorization', '')
         if auth_header.startswith('Bearer '):
@@ -77,6 +261,10 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
             qs = urllib.parse.parse_qs(parsed.query)
             if 'token' in qs:
                 token = qs['token'][0].strip()
+        return token or None
+
+    def get_auth_user(self):
+        token = self.get_auth_token()
         if not token:
             return None
         return db.get_user_from_token(token)
@@ -183,6 +371,11 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
             self.wfile.write(content)
             return
 
+        elif path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return
+
         elif path == "/demo":
             demo_path = REPO_DIR / "gui" / "demo.html"
             if not demo_path.exists():
@@ -194,6 +387,98 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(content)))
             self.end_headers()
             self.wfile.write(content)
+            return
+
+        elif path == "/api/demo/media_status":
+            assets_dir = (REPO_DIR / "gui" / "demo_assets").resolve()
+            video_url = None
+            for candidate in ("tutorial.mp4", "tutorial.webm"):
+                if (assets_dir / candidate).is_file():
+                    video_url = f"/demo/assets/{candidate}"
+                    break
+            captions_url = "/demo/assets/tutorial.vtt" if (assets_dir / "tutorial.vtt").is_file() else None
+            self.send_json({
+                "success": True,
+                "has_video": video_url is not None,
+                "video_url": video_url,
+                "captions_url": captions_url,
+            })
+            return
+
+        elif path.startswith("/demo/assets/"):
+            rel_name = path[len("/demo/assets/"):]
+            if not re.match(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$", rel_name) or ".." in rel_name:
+                self.send_error(403, "Forbidden asset path")
+                return
+            allowed_mimes = {
+                ".mp4": "video/mp4",
+                ".webm": "video/webm",
+                ".vtt": "text/vtt; charset=utf-8",
+            }
+            ext = Path(rel_name).suffix.lower()
+            if ext not in allowed_mimes:
+                self.send_error(403, "Unsupported demo media type")
+                return
+            assets_dir = (REPO_DIR / "gui" / "demo_assets").resolve()
+            asset_path = (assets_dir / rel_name).resolve()
+            try:
+                asset_path.relative_to(assets_dir)
+            except ValueError:
+                self.send_error(403, "Path traversal attempt detected")
+                return
+            if not asset_path.exists() or not asset_path.is_file():
+                self.send_error(404, "Demo media asset not found")
+                return
+
+            file_size = asset_path.stat().st_size
+            mime_type = allowed_mimes[ext]
+            range_hdr = self.headers.get("Range", "").strip()
+            if range_hdr and range_hdr.startswith("bytes="):
+                m = re.match(r"^bytes=(\d*)-(\d*)$", range_hdr)
+                if not m:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{file_size}")
+                    self.end_headers()
+                    return
+                start_s, end_s = m.group(1), m.group(2)
+                if start_s == "" and end_s == "":
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{file_size}")
+                    self.end_headers()
+                    return
+                if start_s == "":
+                    suffix_len = int(end_s)
+                    start = max(0, file_size - suffix_len)
+                    end = file_size - 1
+                else:
+                    start = int(start_s)
+                    end = int(end_s) if end_s else file_size - 1
+                if start >= file_size or start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{file_size}")
+                    self.end_headers()
+                    return
+                end = min(end, file_size - 1)
+                chunk_len = (end - start) + 1
+                with open(asset_path, "rb") as fp:
+                    fp.seek(start)
+                    data = fp.read(chunk_len)
+                self.send_response(206)
+                self.send_header("Content-Type", mime_type)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
+            data = asset_path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", mime_type)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
             return
 
         elif path in ("/workspace", "/studio", "/app", "/index.html", "/login", "/signup", "/register"):
@@ -220,6 +505,173 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 self.send_json({"error": str(fe)}, 404)
             except Exception as e:
                 self.send_json({"error": str(e)}, 400)
+            return
+
+        elif path == "/api/file/history":
+            try:
+                repo_dir, repo_info, _ = self.resolve_target_repo(qs=qs)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_path = (qs.get("path", qs.get("file", [""]))[0] or "")
+            scope = (qs.get("scope", ["branch"])[0] or "branch").strip().lower()
+            if scope not in ("branch", "all"):
+                self.send_json({"success": False, "error": "Invalid scope; expected 'branch' or 'all'."}, 400)
+                return
+
+            try:
+                _, rel_path = resolve_repo_relative_path(repo_dir, raw_path)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 400)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            vcs_dir = repo_dir / ".branchlite"
+            if not vcs_dir.exists():
+                self.send_json({
+                    "success": True,
+                    "initialized": False,
+                    "file": rel_path,
+                    "scope": scope,
+                    "currentBranch": None,
+                    "history": [],
+                })
+                return
+
+            current_branch, branch_tips, commit_to_branches = self._read_repo_vcs_refs(repo_dir)
+            if scope == "branch":
+                tip = branch_tips.get(current_branch, "")
+                start_tips = [tip] if tip else []
+            else:
+                start_tips = []
+                seen_tips = set()
+                cur_tip = branch_tips.get(current_branch, "")
+                if cur_tip:
+                    start_tips.append(cur_tip)
+                    seen_tips.add(cur_tip)
+                for b_name in sorted(branch_tips.keys()):
+                    t = branch_tips[b_name]
+                    if t and t not in seen_tips:
+                        start_tips.append(t)
+                        seen_tips.add(t)
+
+            commit_cache = {}
+            def _get_commit(cid: str):
+                if not cid or cid == "-":
+                    return None
+                if cid not in commit_cache:
+                    commit_cache[cid] = self._load_commit_object(vcs_dir, cid)
+                return commit_cache[cid]
+
+            visited = set()
+            collected = []
+            queue = deque(start_tips)
+            while queue and len(visited) < MAX_DAG_VISITED:
+                cid = queue.popleft()
+                if not cid or cid == "-" or cid in visited:
+                    continue
+                cobj = _get_commit(cid)
+                if not cobj:
+                    continue
+                visited.add(cid)
+                collected.append(cobj)
+                p1 = cobj.get("parent", "-")
+                p2 = cobj.get("parent2", "")
+                if p1 and p1 != "-" and p1 not in visited:
+                    queue.append(p1)
+                if p2 and p2 != "-" and p2 not in visited:
+                    queue.append(p2)
+
+            # Sort newest first using commit file mtime
+            collected.sort(key=lambda item: item.get("mtime", 0.0), reverse=True)
+
+            history = []
+            objects_dir = vcs_dir / "objects"
+            for cobj in collected:
+                cid = cobj["id"]
+                cur_hash = cobj["files_map"].get(rel_path)
+                p1_id = cobj.get("parent", "-")
+                p2_id = cobj.get("parent2", "")
+                p1_obj = _get_commit(p1_id) if (p1_id and p1_id != "-") else None
+                p2_obj = _get_commit(p2_id) if (p2_id and p2_id != "-") else None
+
+                is_merge = bool(p2_id and p2_id != "-")
+                include_entry = False
+                change_type = None
+                merge_conflict_resolved = False
+
+                if p1_obj is None and p2_obj is None:
+                    if cur_hash is not None:
+                        include_entry = True
+                        change_type = "added"
+                elif not is_merge:
+                    p1_hash = p1_obj["files_map"].get(rel_path) if p1_obj else None
+                    if cur_hash != p1_hash:
+                        include_entry = True
+                        if p1_hash is None and cur_hash is not None:
+                            change_type = "added"
+                        elif cur_hash is None:
+                            change_type = "deleted"
+                        else:
+                            change_type = "modified"
+                else:
+                    h1 = p1_obj["files_map"].get(rel_path) if p1_obj else None
+                    h2 = p2_obj["files_map"].get(rel_path) if p2_obj else None
+                    if cur_hash != h1 or cur_hash != h2:
+                        include_entry = True
+                        if h1 is None and h2 is None and cur_hash is not None:
+                            change_type = "added"
+                        elif (h1 is not None or h2 is not None) and cur_hash is None:
+                            change_type = "deleted"
+                        else:
+                            change_type = "modified"
+                        if h1 is not None and h2 is not None and h1 != h2 and cur_hash not in (h1, h2):
+                            merge_conflict_resolved = True
+
+                if not include_entry:
+                    continue
+
+                blob_size = 0
+                if cur_hash and COMMIT_ID_RE.match(cur_hash):
+                    bpath = objects_dir / cur_hash
+                    try:
+                        if bpath.exists() and bpath.is_file() and not bpath.is_symlink():
+                            blob_size = bpath.stat().st_size
+                    except Exception:
+                        blob_size = 0
+
+                history.append({
+                    "commit_id": cid,
+                    "short_id": cid[:7],
+                    "timestamp": cobj.get("time", ""),
+                    "message": cobj.get("message", ""),
+                    "parent": p1_id,
+                    "parent2": p2_id,
+                    "is_merge": is_merge,
+                    "merge_conflict_resolved": merge_conflict_resolved,
+                    "change_type": change_type,
+                    "blob_hash": cur_hash or "",
+                    "size": blob_size,
+                    "branches": commit_to_branches.get(cid, []),
+                })
+
+            self.send_json({
+                "success": True,
+                "initialized": True,
+                "file": rel_path,
+                "scope": scope,
+                "currentBranch": current_branch,
+                "history": history,
+            })
             return
 
         elif path == "/api/collab/repo_info":
@@ -251,6 +703,18 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 self.send_json({"authenticated": False, "user": None})
             else:
                 self.send_json({"authenticated": True, "user": user})
+            return
+
+        elif path == "/api/dashboard/summary":
+            user = self.get_auth_user()
+            if not user:
+                self.send_json({"success": False, "error": "Unauthorized"}, 401)
+                return
+            try:
+                summary = db.get_user_dashboard_summary(user["id"])
+                self.send_json({"success": True, **summary})
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
             return
 
         elif path == "/api/friends/search":
@@ -473,7 +937,7 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
         if path == "/api/wipe_all":
             payload = self.read_json_body()
             try:
-                repo_dir, repo_info, _ = self.resolve_target_repo(payload=payload)
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
             except PermissionError as pe:
                 self.send_json({"error": str(pe)}, 403)
                 return
@@ -482,18 +946,32 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 return
 
             with get_repo_lock(repo_dir):
-                # Deletes .branchlite and working files in this specific repository only
+                # Deletes .branchlite and working files/folders in this specific repository only
                 vcs_dir = repo_dir / ".branchlite"
                 if vcs_dir.exists():
-                    shutil.rmtree(vcs_dir, ignore_errors=True)
-
-                # Clean working files in repo_dir (keep README.md if present)
-                for f in repo_dir.iterdir():
-                    if f.is_file() and f.name != "README.md":
+                    for p in list(vcs_dir.rglob("*")):
                         try:
-                            f.unlink()
+                            os.chmod(p, 0o777)
                         except Exception:
                             pass
+                    shutil.rmtree(vcs_dir, ignore_errors=True)
+
+                # Clean working files & subfolders in repo_dir (keep README.md if present)
+                for item in list(repo_dir.iterdir()):
+                    if item.name == ".branchlite":
+                        continue
+                    if item.is_file() and item.name != "README.md":
+                        try:
+                            item.unlink()
+                        except Exception:
+                            pass
+                    elif item.is_dir():
+                        for sub in list(item.rglob("*")):
+                            try:
+                                os.chmod(sub, 0o777)
+                            except Exception:
+                                pass
+                        shutil.rmtree(item, ignore_errors=True)
 
                 # Reinitialize empty repository structure
                 (vcs_dir / "branches").mkdir(parents=True, exist_ok=True)
@@ -502,6 +980,9 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 (vcs_dir / "HEAD").write_text("main\n", encoding="utf-8")
                 (vcs_dir / "branches" / "main").write_text("", encoding="utf-8")
                 (vcs_dir / "index").write_text("", encoding="utf-8")
+
+            if user and repo_info:
+                db.touch_repository_updated(user["id"], repo_info["id"])
 
             response = {
                 "success": True,
@@ -514,7 +995,7 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
         elif path == "/api/upload":
             payload = self.read_json_body()
             try:
-                repo_dir, repo_info, _ = self.resolve_target_repo(payload=payload)
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
             except PermissionError as pe:
                 self.send_json({"error": str(pe)}, 403)
                 return
@@ -522,35 +1003,42 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 self.send_json({"error": str(e)}, 400)
                 return
 
-            filename = payload.get("filename", "").strip()
+            raw_name = (payload.get("path") or payload.get("filename") or payload.get("file") or "").strip()
             content_b64 = payload.get("content_b64", "")
 
-            safe_filename = Path(filename).name
-            if not safe_filename or safe_filename in (".", "..", ".branchlite"):
-                safe_filename = "uploaded_file.txt"
-
-            target_path = (repo_dir / safe_filename).resolve()
-            # Path traversal prevention
+            if not raw_name:
+                raw_name = "uploaded_file.txt"
             try:
-                target_path.relative_to(repo_dir.resolve())
-            except ValueError:
-                self.send_json({"success": False, "error": "Path traversal attempt detected."}, 400)
+                target_path, safe_rel = resolve_repo_relative_path(repo_dir, raw_name)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 400)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
                 return
 
             try:
-                file_bytes = base64.b64decode(content_b64)
+                clean_b64 = "".join(content_b64.split()) if isinstance(content_b64, str) else ""
+                file_bytes = base64.b64decode(clean_b64, validate=True) if clean_b64 else b""
+                if len(file_bytes) > MAX_UPLOAD_BYTES:
+                    self.send_json({"success": False, "error": f"File exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit."}, 400)
+                    return
                 with get_repo_lock(repo_dir):
+                    target_path.parent.mkdir(parents=True, exist_ok=True)
                     target_path.write_bytes(file_bytes)
+                if user and repo_info:
+                    db.touch_repository_updated(user["id"], repo_info["id"])
                 response = {
                     "success": True,
-                    "filename": safe_filename,
-                    "message": f"Successfully uploaded {safe_filename} to repository workspace.",
+                    "filename": safe_rel,
+                    "path": safe_rel,
+                    "message": f"Successfully uploaded {safe_rel} to repository workspace.",
                     "status": self.get_repo_status(repo_dir, repo_info)
                 }
             except Exception as e:
                 response = {
                     "success": False,
-                    "filename": safe_filename,
+                    "filename": safe_rel,
                     "message": f"Upload failed: {str(e)}",
                     "status": self.get_repo_status(repo_dir, repo_info)
                 }
@@ -561,7 +1049,7 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
         elif path == "/api/unstage":
             payload = self.read_json_body()
             try:
-                repo_dir, repo_info, _ = self.resolve_target_repo(payload=payload)
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
             except PermissionError as pe:
                 self.send_json({"error": str(pe)}, 403)
                 return
@@ -569,19 +1057,348 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 self.send_json({"error": str(e)}, 400)
                 return
 
-            filename = payload.get("filename", "").strip()
-            index_file = repo_dir / ".branchlite" / "index"
+            raw_name = (payload.get("path") or payload.get("filename") or payload.get("file") or "").strip()
+            rel_target = ""
+            if raw_name:
+                try:
+                    _, rel_target = resolve_repo_relative_path(repo_dir, raw_name)
+                except Exception as e:
+                    self.send_json({"success": False, "error": str(e)}, 400)
+                    return
             with get_repo_lock(repo_dir):
-                if index_file.exists() and filename:
-                    lines = index_file.read_text(encoding="utf-8").splitlines()
-                    new_lines = [l for l in lines if not l.strip().endswith(" " + filename)]
-                    index_file.write_text("\n".join(new_lines) + ("\n" if new_lines else ""), encoding="utf-8")
+                if rel_target:
+                    self._remove_from_index(repo_dir, {rel_target})
+            if user and repo_info:
+                db.touch_repository_updated(user["id"], repo_info["id"])
             response = {
                 "success": True,
-                "message": f"Unstaged {filename}",
+                "message": f"Unstaged {rel_target}",
                 "status": self.get_repo_status(repo_dir, repo_info)
             }
             self.send_json(response)
+            return
+
+        elif path == "/api/file/save":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_path = (payload.get("path") or payload.get("file") or payload.get("filename") or "")
+            content = payload.get("content", "")
+            overwrite = payload.get("overwrite", True)
+            if not isinstance(content, str):
+                self.send_json({"success": False, "error": "File content must be a UTF-8 string."}, 400)
+                return
+            content_bytes = content.encode("utf-8")
+            if len(content_bytes) > MAX_TEXT_EDIT_BYTES:
+                self.send_json({"success": False, "error": "File content exceeds 2 MB limit."}, 400)
+                return
+
+            try:
+                target_path, rel_path = resolve_repo_relative_path(repo_dir, raw_path)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 400)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            with get_repo_lock(repo_dir):
+                if target_path.exists() and target_path.is_dir():
+                    self.send_json({"success": False, "error": f"'{rel_path}' is a directory."}, 400)
+                    return
+                if not overwrite and target_path.exists():
+                    self.send_json({"success": False, "error": f"File '{rel_path}' already exists."}, 409)
+                    return
+                target_path.parent.mkdir(parents=True, exist_ok=True)
+                target_path.write_bytes(content_bytes)
+
+            if user and repo_info:
+                db.touch_repository_updated(user["id"], repo_info["id"])
+
+            self.send_json({
+                "success": True,
+                "file": rel_path,
+                "size": len(content_bytes),
+                "message": f"Saved '{rel_path}' cleanly.",
+                "status": self.get_repo_status(repo_dir, repo_info),
+            })
+            return
+
+        elif path == "/api/file/mkdir":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_folder = (payload.get("folder") or payload.get("path") or "")
+            try:
+                folder_path, rel_folder = resolve_repo_relative_path(repo_dir, raw_folder, allow_trailing_slash=True)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 400)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            with get_repo_lock(repo_dir):
+                if folder_path.exists() and folder_path.is_file():
+                    self.send_json({"success": False, "error": f"A file named '{rel_folder}' already exists."}, 400)
+                    return
+                folder_path.mkdir(parents=True, exist_ok=True)
+
+            if user and repo_info:
+                db.touch_repository_updated(user["id"], repo_info["id"])
+
+            self.send_json({
+                "success": True,
+                "folder": rel_folder,
+                "message": f"Folder '{rel_folder}' is ready.",
+                "status": self.get_repo_status(repo_dir, repo_info),
+            })
+            return
+
+        elif path == "/api/file/rename":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_old = (payload.get("old_path") or payload.get("from") or "")
+            raw_new = (payload.get("new_path") or payload.get("to") or "")
+            try:
+                old_abs, old_rel = resolve_repo_relative_path(repo_dir, raw_old, allow_trailing_slash=True)
+                new_abs, new_rel = resolve_repo_relative_path(repo_dir, raw_new, allow_trailing_slash=True)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 400)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            if old_rel == new_rel:
+                self.send_json({"success": False, "error": "Source and destination paths are identical."}, 400)
+                return
+
+            with get_repo_lock(repo_dir):
+                if not old_abs.exists():
+                    self.send_json({"success": False, "error": f"'{old_rel}' not found."}, 404)
+                    return
+                if new_abs.exists():
+                    self.send_json({"success": False, "error": f"Destination '{new_rel}' already exists."}, 409)
+                    return
+                if old_abs.is_dir():
+                    try:
+                        new_abs.relative_to(old_abs)
+                        self.send_json({"success": False, "error": "Cannot move a directory inside itself."}, 400)
+                        return
+                    except ValueError:
+                        pass
+                removed_index_paths = set()
+                if old_abs.is_file():
+                    removed_index_paths.add(old_rel)
+                else:
+                    prefix = old_rel + "/"
+                    index_file = repo_dir / ".branchlite" / "index"
+                    if index_file.exists():
+                        for line in index_file.read_text(encoding="utf-8").splitlines():
+                            parts = line.strip().split(" ", 1)
+                            if len(parts) == 2 and parts[1].startswith(prefix):
+                                removed_index_paths.add(parts[1])
+                try:
+                    new_abs.parent.mkdir(parents=True, exist_ok=True)
+                    _safe_rename(old_abs, new_abs)
+                except (PermissionError, OSError) as fs_err:
+                    self.send_json({"success": False, "error": f"Failed to rename '{old_rel}': {fs_err}"}, 409)
+                    return
+                if removed_index_paths:
+                    self._remove_from_index(repo_dir, removed_index_paths)
+
+            if user and repo_info:
+                db.touch_repository_updated(user["id"], repo_info["id"])
+
+            self.send_json({
+                "success": True,
+                "old_path": old_rel,
+                "new_path": new_rel,
+                "message": f"Renamed '{old_rel}' to '{new_rel}'.",
+                "status": self.get_repo_status(repo_dir, repo_info),
+            })
+            return
+
+        elif path == "/api/file/delete":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_path = (payload.get("path") or payload.get("file") or payload.get("filename") or payload.get("folder") or "")
+            recursive = bool(payload.get("recursive", False))
+            try:
+                target_abs, rel_path = resolve_repo_relative_path(repo_dir, raw_path, allow_trailing_slash=True)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 400)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            with get_repo_lock(repo_dir):
+                if not target_abs.exists():
+                    self.send_json({"success": False, "error": f"'{rel_path}' not found."}, 404)
+                    return
+                if target_abs.is_file():
+                    try:
+                        _safe_unlink(target_abs)
+                    except (PermissionError, OSError) as fs_err:
+                        self.send_json({"success": False, "error": f"Failed to delete '{rel_path}': {fs_err}"}, 409)
+                        return
+                    self._remove_from_index(repo_dir, {rel_path})
+                elif target_abs.is_dir():
+                    has_children = any(target_abs.iterdir())
+                    if has_children and not recursive:
+                        self.send_json({"success": False, "error": f"Folder '{rel_path}' is not empty."}, 400)
+                        return
+                    for sub in list(target_abs.rglob("*")):
+                        if sub.is_symlink():
+                            self.send_json({"success": False, "error": "Symbolic links are not permitted."}, 400)
+                            return
+                    prefix = rel_path + "/"
+                    removed_index = set()
+                    index_file = repo_dir / ".branchlite" / "index"
+                    if index_file.exists():
+                        for line in index_file.read_text(encoding="utf-8").splitlines():
+                            parts = line.strip().split(" ", 1)
+                            if len(parts) == 2 and parts[1].startswith(prefix):
+                                removed_index.add(parts[1])
+                    try:
+                        _safe_rmtree(target_abs)
+                    except (PermissionError, OSError) as fs_err:
+                        self.send_json({"success": False, "error": f"Failed to delete folder '{rel_path}': {fs_err}"}, 409)
+                        return
+                    if removed_index:
+                        self._remove_from_index(repo_dir, removed_index)
+
+            if user and repo_info:
+                db.touch_repository_updated(user["id"], repo_info["id"])
+
+            self.send_json({
+                "success": True,
+                "deleted": rel_path,
+                "message": f"Deleted '{rel_path}' from workspace.",
+                "status": self.get_repo_status(repo_dir, repo_info),
+            })
+            return
+
+        elif path == "/api/stage_all":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            vcs_dir = repo_dir / ".branchlite"
+            if not vcs_dir.exists():
+                self.send_json({
+                    "success": False,
+                    "error": "Repository is not initialized yet. Run init first.",
+                    "status": self.get_repo_status(repo_dir, repo_info),
+                }, 400)
+                return
+
+            status_before = self.get_repo_status(repo_dir, repo_info)
+            candidates = [
+                item["file"]
+                for item in status_before.get("workingFileDetails", [])
+                if item.get("dirty")
+            ]
+            # Validate every file candidate before passing to branchlite.exe add
+            safe_candidates = []
+            for cand in candidates:
+                try:
+                    _, rel_p = resolve_repo_relative_path(repo_dir, cand)
+                    safe_candidates.append(rel_p)
+                except Exception:
+                    continue
+
+            if not safe_candidates:
+                self.send_json({
+                    "success": True,
+                    "staged": [],
+                    "message": "All workspace files are already staged or clean.",
+                    "status": status_before,
+                })
+                return
+
+            try:
+                with get_repo_lock(repo_dir):
+                    for idx_start in range(0, len(safe_candidates), 40):
+                        batch = safe_candidates[idx_start:idx_start + 40]
+                        proc = subprocess.run(
+                            [str(BRANCHLITE_EXE), "add"] + batch,
+                            cwd=str(repo_dir),
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE,
+                            text=True,
+                            timeout=10,
+                        )
+                        if proc.returncode != 0:
+                            self.send_json({
+                                "success": False,
+                                "error": proc.stderr.strip() or proc.stdout.strip() or "Failed to stage files.",
+                                "status": self.get_repo_status(repo_dir, repo_info),
+                            }, 400)
+                            return
+                if user and repo_info:
+                    db.touch_repository_updated(user["id"], repo_info["id"])
+                self.send_json({
+                    "success": True,
+                    "staged": safe_candidates,
+                    "message": f"Staged {len(safe_candidates)} file(s) using C++ engine.",
+                    "status": self.get_repo_status(repo_dir, repo_info),
+                })
+            except subprocess.TimeoutExpired:
+                self.send_json({"success": False, "error": "Staging timed out."}, 500)
             return
 
         elif path == "/api/snapshot":
@@ -641,6 +1458,426 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
             self.send_json(response)
             return
 
+        elif path == "/api/file/restore":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "restored": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "restored": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "restored": False, "error": str(e)}, 400)
+                return
+
+            raw_path = (payload.get("path") or payload.get("file") or payload.get("filename") or "")
+            raw_commit = (payload.get("commit_id") or payload.get("commit") or "HEAD")
+            overwrite = bool(payload.get("overwrite", False))
+            stage_requested = bool(payload.get("stage", False))
+
+            try:
+                target_path, rel_path = resolve_repo_relative_path(repo_dir, raw_path)
+                cid_token = validate_commit_id(raw_commit, allow_head=True)
+            except PermissionError as pe:
+                self.send_json({"success": False, "restored": False, "error": str(pe)}, 400)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "restored": False, "error": str(e)}, 400)
+                return
+
+            vcs_dir = repo_dir / ".branchlite"
+            if not vcs_dir.exists():
+                self.send_json({"success": False, "restored": False, "error": "Repository is not initialized yet."}, 400)
+                return
+
+            with get_repo_lock(repo_dir):
+                current_branch, branch_tips, _ = self._read_repo_vcs_refs(repo_dir)
+                resolved_cid = branch_tips.get(current_branch, "") if cid_token == "HEAD" else cid_token
+                if not resolved_cid:
+                    self.send_json({"success": False, "restored": False, "error": "No commit found at HEAD."}, 404)
+                    return
+
+                commit_obj = self._load_commit_object(vcs_dir, resolved_cid)
+                if not commit_obj:
+                    self.send_json({"success": False, "restored": False, "error": f"Commit '{resolved_cid}' not found."}, 404)
+                    return
+
+                target_blob_hash = commit_obj["files_map"].get(rel_path)
+                if not target_blob_hash:
+                    self.send_json({
+                        "success": False,
+                        "restored": False,
+                        "error": f"File '{rel_path}' did not exist in commit '{resolved_cid[:7]}'.",
+                    }, 404)
+                    return
+
+                if not COMMIT_ID_RE.match(target_blob_hash):
+                    self.send_json({"success": False, "restored": False, "error": "Invalid blob hash in commit."}, 400)
+                    return
+
+                objects_dir = (vcs_dir / "objects").resolve()
+                blob_path = vcs_dir / "objects" / target_blob_hash
+                if blob_path.is_symlink():
+                    self.send_json({"success": False, "restored": False, "error": "Symbolic link object is not permitted."}, 400)
+                    return
+                try:
+                    blob_resolved = blob_path.resolve()
+                    blob_resolved.relative_to(objects_dir)
+                except Exception:
+                    self.send_json({"success": False, "restored": False, "error": "Invalid blob object path."}, 400)
+                    return
+                if not blob_resolved.exists() or not blob_resolved.is_file():
+                    self.send_json({"success": False, "restored": False, "error": f"Blob object '{target_blob_hash}' missing."}, 404)
+                    return
+
+                if target_path.exists() and target_path.is_dir():
+                    self.send_json({"success": False, "restored": False, "error": f"'{rel_path}' is a directory."}, 400)
+                    return
+
+                blob_bytes = blob_resolved.read_bytes()
+
+                # Dirty-file overwrite protection against HEAD & staging index
+                head_tip = branch_tips.get(current_branch, "")
+                head_obj = self._load_commit_object(vcs_dir, head_tip) if head_tip else None
+                head_map = head_obj["files_map"] if head_obj else {}
+                staged_map = {}
+                index_file = vcs_dir / "index"
+                if index_file.exists():
+                    for line in index_file.read_text(encoding="utf-8").splitlines():
+                        parts = line.strip().split(" ", 1)
+                        if len(parts) == 2:
+                            staged_map[parts[1]] = parts[0]
+
+                if target_path.exists() and target_path.is_file():
+                    disk_hash = fnv1a64_bytes(target_path.read_bytes())
+                    s_hash = staged_map.get(rel_path)
+                    h_hash = head_map.get(rel_path)
+                    if s_hash is not None:
+                        w_status = "staged_modified" if disk_hash != s_hash else ("staged_new" if h_hash is None else "staged")
+                        is_dirty = (disk_hash != s_hash) or (s_hash != h_hash)
+                    else:
+                        if h_hash is None:
+                            w_status = "untracked"
+                            is_dirty = True
+                        elif disk_hash != h_hash:
+                            w_status = "modified"
+                            is_dirty = True
+                        else:
+                            w_status = "clean"
+                            is_dirty = False
+
+                    if is_dirty and disk_hash != target_blob_hash and not overwrite:
+                        self.send_json({
+                            "success": False,
+                            "restored": False,
+                            "conflict": "dirty_working_file",
+                            "workingStatus": w_status,
+                            "error": f"Working file '{rel_path}' has local changes ({w_status}). Pass overwrite=true to restore.",
+                        }, 409)
+                        return
+
+                target_path.parent.mkdir(parents=True, exist_ok=True)
+                target_path.write_bytes(blob_bytes)
+                restored = True
+
+                staged_ok = False
+                stage_error = None
+                if stage_requested:
+                    try:
+                        proc = subprocess.run(
+                            [str(BRANCHLITE_EXE), "add", rel_path],
+                            cwd=str(repo_dir),
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE,
+                            text=True,
+                            timeout=10,
+                        )
+                        if proc.returncode == 0:
+                            staged_ok = True
+                        else:
+                            stage_error = (proc.stderr or proc.stdout or f"Stage failed with exit code {proc.returncode}").strip()
+                    except subprocess.TimeoutExpired:
+                        stage_error = "Staging restored file timed out after 10 seconds."
+                    except Exception as se:
+                        stage_error = str(se)
+
+            if user and repo_info:
+                db.touch_repository_updated(user["id"], repo_info["id"])
+
+            self.send_json({
+                "success": True,
+                "restored": restored,
+                "file": rel_path,
+                "commit_id": resolved_cid,
+                "blob_hash": target_blob_hash,
+                "size": len(blob_bytes),
+                "stage_requested": stage_requested,
+                "staged": staged_ok,
+                "stage_error": stage_error,
+                "message": (
+                    f"Restored '{rel_path}' from commit {resolved_cid[:7]}"
+                    + (" and staged it." if staged_ok else (f" (staging failed: {stage_error})" if stage_requested and stage_error else "."))
+                ),
+                "status": self.get_repo_status(repo_dir, repo_info),
+            })
+            return
+
+        elif path == "/api/branch/delete":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_branch = (payload.get("branch") or payload.get("name") or "")
+            force = bool(payload.get("force", False))
+            try:
+                safe_branch = validate_branch_name(raw_branch)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 400)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            if safe_branch == "main":
+                self.send_json({"success": False, "error": "Cannot delete default branch 'main'."}, 400)
+                return
+
+            vcs_dir = repo_dir / ".branchlite"
+            if not vcs_dir.exists():
+                self.send_json({"success": False, "error": "Repository is not initialized yet."}, 400)
+                return
+
+            with get_repo_lock(repo_dir):
+                current_branch, branch_tips, _ = self._read_repo_vcs_refs(repo_dir)
+                if safe_branch == current_branch:
+                    self.send_json({"success": False, "error": f"Cannot delete currently checked-out branch '{safe_branch}'."}, 400)
+                    return
+
+                branches_root = (vcs_dir / "branches").resolve()
+                branch_path = vcs_dir / "branches" / safe_branch
+                if branch_path.is_symlink():
+                    self.send_json({"success": False, "error": "Symbolic link branch references are not permitted."}, 400)
+                    return
+                try:
+                    resolved_branch = branch_path.resolve()
+                except Exception:
+                    self.send_json({"success": False, "error": "Invalid branch reference."}, 400)
+                    return
+                if resolved_branch.parent != branches_root:
+                    self.send_json({"success": False, "error": "Branch path traversal detected."}, 400)
+                    return
+                if not branch_path.exists() or not branch_path.is_file():
+                    self.send_json({"success": False, "error": f"Branch '{safe_branch}' does not exist."}, 404)
+                    return
+
+                target_tip = branch_path.read_text(encoding="utf-8").strip()
+                head_tip = branch_tips.get(current_branch, "")
+                if not target_tip or target_tip == "-":
+                    is_merged = True
+                elif not head_tip or head_tip == "-":
+                    is_merged = False
+                else:
+                    head_ancestors, _ = self._collect_ancestors(vcs_dir, head_tip)
+                    is_merged = (target_tip in head_ancestors)
+
+                if not is_merged and not force:
+                    self.send_json({
+                        "success": False,
+                        "merged": False,
+                        "branch": safe_branch,
+                        "error": f"Branch '{safe_branch}' has unmerged commits not in '{current_branch}'. Pass force=true to delete anyway.",
+                    }, 409)
+                    return
+
+                # Unlink ONLY this branch reference; never touch commits, objects, or other branches
+                branch_path.unlink()
+
+            if user and repo_info:
+                db.touch_repository_updated(user["id"], repo_info["id"])
+
+            self.send_json({
+                "success": True,
+                "deleted": safe_branch,
+                "was_merged": is_merged,
+                "message": f"Deleted branch '{safe_branch}'.",
+                "status": self.get_repo_status(repo_dir, repo_info),
+            })
+            return
+
+        elif path == "/api/merge/preview":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, _ = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_source = (payload.get("branch") or payload.get("source") or "")
+            try:
+                source_branch = validate_branch_name(raw_source)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 400)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            vcs_dir = repo_dir / ".branchlite"
+            if not vcs_dir.exists():
+                self.send_json({"success": False, "error": "Repository is not initialized yet."}, 400)
+                return
+
+            current_branch, branch_tips, _ = self._read_repo_vcs_refs(repo_dir)
+            if source_branch not in branch_tips:
+                self.send_json({"success": False, "error": f"Source branch '{source_branch}' does not exist."}, 404)
+                return
+            if source_branch == current_branch:
+                self.send_json({"success": False, "error": "Cannot merge a branch into itself."}, 400)
+                return
+
+            cur_tip = branch_tips.get(current_branch, "")
+            src_tip = branch_tips.get(source_branch, "")
+
+            cur_obj = self._load_commit_object(vcs_dir, cur_tip) if (cur_tip and cur_tip != "-") else None
+            src_obj = self._load_commit_object(vcs_dir, src_tip) if (src_tip and src_tip != "-") else None
+            cur_map = cur_obj["files_map"] if cur_obj else {}
+            src_map = src_obj["files_map"] if src_obj else {}
+
+            staged_map = {}
+            index_file = vcs_dir / "index"
+            if index_file.exists():
+                for line in index_file.read_text(encoding="utf-8").splitlines():
+                    parts = line.strip().split(" ", 1)
+                    if len(parts) == 2:
+                        staged_map[parts[1]] = parts[0]
+
+            scan = self._scan_repo_workspace(repo_dir, cur_map, staged_map)
+            dirty_set = set()
+            for item in scan.get("workingFileDetails", []):
+                if item.get("dirty") or item.get("status") != "clean":
+                    dirty_set.add(item["file"])
+            for df in scan.get("deletedFiles", []):
+                dirty_set.add(df)
+            dirty_working_files = sorted(dirty_set)
+
+            added_by_source = []
+            modified_by_source = []
+            deleted_by_source = []
+            conflicting_files = []
+            base_tip = ""
+            resulting_files = dict(cur_map)
+
+            if not src_tip or src_tip == "-" or cur_tip == src_tip:
+                merge_status = "up_to_date"
+            elif not cur_tip or cur_tip == "-":
+                merge_status = "fast_forward"
+                resulting_files = dict(src_map)
+                added_by_source = sorted(src_map.keys())
+            else:
+                base_tip = self._find_common_ancestor(vcs_dir, cur_tip, src_tip)
+                if base_tip == src_tip:
+                    merge_status = "up_to_date"
+                elif base_tip == cur_tip:
+                    merge_status = "fast_forward"
+                    resulting_files = dict(src_map)
+                    for fname in sorted(set(cur_map.keys()) | set(src_map.keys())):
+                        ch = cur_map.get(fname)
+                        sh = src_map.get(fname)
+                        if ch is None and sh is not None:
+                            added_by_source.append(fname)
+                        elif ch is not None and sh is None:
+                            deleted_by_source.append(fname)
+                        elif ch != sh:
+                            modified_by_source.append(fname)
+                else:
+                    base_obj = self._load_commit_object(vcs_dir, base_tip) if base_tip else None
+                    base_map = base_obj["files_map"] if base_obj else {}
+                    all_files = sorted(set(base_map.keys()) | set(cur_map.keys()) | set(src_map.keys()))
+                    resulting_files = {}
+                    for fname in all_files:
+                        bh = base_map.get(fname)
+                        ch = cur_map.get(fname)
+                        sh = src_map.get(fname)
+                        if ch == sh:
+                            if ch is not None:
+                                resulting_files[fname] = ch
+                        elif ch == bh:
+                            if sh is not None:
+                                resulting_files[fname] = sh
+                                if bh is None:
+                                    added_by_source.append(fname)
+                                else:
+                                    modified_by_source.append(fname)
+                            else:
+                                deleted_by_source.append(fname)
+                        elif sh == bh:
+                            if ch is not None:
+                                resulting_files[fname] = ch
+                        else:
+                            if bh is None and ch is not None and sh is not None:
+                                ctype = "add/add"
+                            elif bh is not None and ch is None and sh is not None:
+                                ctype = "delete/modify"
+                            elif bh is not None and ch is not None and sh is None:
+                                ctype = "modify/delete"
+                            else:
+                                ctype = "modify/modify"
+                            conflicting_files.append({
+                                "file": fname,
+                                "conflictType": ctype,
+                                "baseHash": bh or "",
+                                "currentHash": ch or "",
+                                "sourceHash": sh or "",
+                            })
+                            if sh is not None:
+                                resulting_files[fname] = sh
+                    merge_status = "conflicts_detected" if conflicting_files else "clean_merge"
+
+            touched_by_merge = (
+                set(resulting_files.keys())
+                | set(added_by_source)
+                | set(modified_by_source)
+                | set(deleted_by_source)
+                | {c["file"] for c in conflicting_files}
+            )
+            overwrite_risk_files = sorted(dirty_set & touched_by_merge)
+            can_merge_safely = (len(conflicting_files) == 0 and len(overwrite_risk_files) == 0)
+
+            self.send_json({
+                "success": True,
+                "currentBranch": current_branch,
+                "sourceBranch": source_branch,
+                "currentCommit": cur_tip,
+                "sourceCommit": src_tip,
+                "baseCommit": base_tip,
+                "mergeStatus": merge_status,
+                "canMergeSafely": can_merge_safely,
+                "addedBySource": added_by_source,
+                "modifiedBySource": modified_by_source,
+                "deletedBySource": deleted_by_source,
+                "conflictingFiles": conflicting_files,
+                "dirtyWorkingFiles": dirty_working_files,
+                "overwriteRiskFiles": overwrite_risk_files,
+            })
+            return
+
         elif path == "/api/diff":
             payload = self.read_json_body()
             try:
@@ -654,7 +1891,14 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
 
             sourceA = payload.get("sourceA", {"type": "commit", "id": "HEAD"})
             sourceB = payload.get("sourceB", {"type": "working", "id": ""})
-            target_file = payload.get("file")
+            raw_target = payload.get("file")
+            target_file = None
+            if raw_target is not None and str(raw_target).strip() != "":
+                try:
+                    _, target_file = resolve_repo_relative_path(repo_dir, str(raw_target))
+                except Exception as e:
+                    self.send_json({"success": False, "error": str(e)}, 400)
+                    return
             diff_data = self.compute_diff(sourceA, sourceB, target_file, repo_dir)
             self.send_json(diff_data)
             return
@@ -662,7 +1906,7 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
         elif path == "/api/execute":
             payload = self.read_json_body()
             try:
-                repo_dir, repo_info, _ = self.resolve_target_repo(payload=payload)
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
             except PermissionError as pe:
                 self.send_json({"returncode": 1, "stdout": "", "stderr": str(pe), "error": str(pe)}, 403)
                 return
@@ -693,7 +1937,38 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 }, 400)
                 return
 
-            cmd = [str(BRANCHLITE_EXE)] + [str(a) for a in args]
+            sanitized_args = [cmd_name]
+            if cmd_name == "add":
+                for raw_arg in args[1:]:
+                    a = str(raw_arg).strip()
+                    if a == ".":
+                        sanitized_args.append(".")
+                    else:
+                        try:
+                            _, rel_arg = resolve_repo_relative_path(repo_dir, a)
+                            sanitized_args.append(rel_arg)
+                        except Exception as e:
+                            self.send_json({
+                                "returncode": 1,
+                                "stdout": "",
+                                "stderr": str(e),
+                                "status": self.get_repo_status(repo_dir, repo_info)
+                            }, 400)
+                            return
+            else:
+                sanitized_args.extend(str(a) for a in args[1:])
+
+            vcs_dir = repo_dir / ".branchlite"
+            if cmd_name != "init" and (not vcs_dir.exists() or not vcs_dir.is_dir()):
+                self.send_json({
+                    "returncode": 1,
+                    "stdout": "",
+                    "stderr": "Repository is not initialized yet. Run init first.",
+                    "status": self.get_repo_status(repo_dir, repo_info)
+                }, 400)
+                return
+
+            cmd = [str(BRANCHLITE_EXE)] + sanitized_args
             try:
                 with get_repo_lock(repo_dir):
                     proc = subprocess.run(
@@ -704,6 +1979,26 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                         text=True,
                         timeout=10
                     )
+                    # Fallback when an ancestor dir (project root) has .branchlite/
+                    # and C++ findRepositoryRoot() walked upward during `init`.
+                    if cmd_name == "init" and not vcs_dir.exists() and "already exists" in (proc.stderr or "").lower():
+                        (vcs_dir / "objects").mkdir(parents=True, exist_ok=True)
+                        (vcs_dir / "commits").mkdir(parents=True, exist_ok=True)
+                        (vcs_dir / "branches").mkdir(parents=True, exist_ok=True)
+                        (vcs_dir / "HEAD").write_text("main\n", encoding="utf-8")
+                        (vcs_dir / "branches" / "main").write_text("", encoding="utf-8")
+                        (vcs_dir / "index").write_text("", encoding="utf-8")
+                        if user and repo_info:
+                            db.touch_repository_updated(user["id"], repo_info["id"])
+                        self.send_json({
+                            "returncode": 0,
+                            "stdout": f"Initialized empty BranchLite repository in {vcs_dir.as_posix()}\n",
+                            "stderr": "",
+                            "status": self.get_repo_status(repo_dir, repo_info)
+                        })
+                        return
+                if proc.returncode == 0 and user and repo_info:
+                    db.touch_repository_updated(user["id"], repo_info["id"])
                 response = {
                     "returncode": proc.returncode,
                     "stdout": proc.stdout,
@@ -780,6 +2075,8 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 return
             try:
                 repo = db.verify_repository_access(user["id"], repo_id)
+                db.touch_repository_updated(user["id"], repo["id"])
+                repo = db.get_repository(repo["id"]) or repo
                 repo_dir = db.get_repo_storage_dir(repo["owner_id"], repo["id"])
                 status_data = self.get_repo_status(repo_dir, repo)
                 self.send_json({
@@ -821,10 +2118,41 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
 
         elif path == "/api/auth/logout":
             payload = self.read_json_body()
-            token = payload.get("token") or self.headers.get("Authorization", "").replace("Bearer ", "").strip()
+            token = payload.get("token") or self.get_auth_token()
             if token:
                 db.logout_user(token)
             self.send_json({"success": True, "message": "Logged out."})
+            return
+
+        elif path == "/api/auth/profile":
+            user = self.get_auth_user()
+            if not user:
+                self.send_json({"success": False, "error": "Unauthorized"}, 401)
+                return
+            payload = self.read_json_body()
+            display_name = payload.get("display_name", "")
+            avatar_color = payload.get("avatar_color")
+            try:
+                updated = db.update_user_profile(user["id"], display_name, avatar_color)
+                self.send_json({"success": True, "user": updated, "message": "Profile updated successfully."})
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+            return
+
+        elif path == "/api/auth/password":
+            user = self.get_auth_user()
+            if not user:
+                self.send_json({"success": False, "error": "Unauthorized"}, 401)
+                return
+            payload = self.read_json_body()
+            current_password = payload.get("current_password", "")
+            new_password = payload.get("new_password", "")
+            token = self.get_auth_token()
+            try:
+                res = db.change_user_password(user["id"], current_password, new_password, keep_token=token)
+                self.send_json(res)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
             return
 
         elif path == "/api/friends/request":
@@ -983,6 +2311,7 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                     raise PermissionError("Path traversal attempt detected.")
                 with get_repo_lock(repo_dir):
                     dest.write_text(details["content"], encoding="utf-8")
+                db.touch_repository_updated(user["id"], repo_info["id"])
                 self.send_json({
                     "success": True,
                     "filename": safe_name,
@@ -1228,6 +2557,12 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
             payload = self.read_json_body()
             sid = self.get_demo_session_id(payload=payload)
             try:
+                sdir = demo_manager.get_valid_session_dir(sid, touch=False)
+                for p in list(sdir.rglob("*")):
+                    try:
+                        os.chmod(p, 0o777)
+                    except Exception:
+                        pass
                 res = demo_manager.reset_demo_session(sid)
                 self.send_json(res)
             except FileNotFoundError as fe:
@@ -1242,6 +2577,14 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
             payload = self.read_json_body()
             sid = self.get_demo_session_id(payload=payload)
             try:
+                if demo_manager.is_valid_session_id(sid):
+                    sdir = demo_manager._resolve_session_dir(sid)
+                    if sdir.exists():
+                        for p in list(sdir.rglob("*")):
+                            try:
+                                os.chmod(p, 0o777)
+                            except Exception:
+                                pass
                 res = demo_manager.close_demo_session(sid)
                 self.send_json(res)
             except PermissionError as pe:
@@ -1252,16 +2595,242 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
 
         self.send_error(404, "Endpoint not found")
 
+    def _load_commit_object(self, vcs_dir: Path, commit_id: str):
+        """Safely load and parse a commit object from .branchlite/commits/ (read-only)."""
+        if not commit_id or commit_id == "-" or not COMMIT_ID_RE.match(commit_id):
+            return None
+        commits_root = (vcs_dir / "commits").resolve()
+        commit_path = vcs_dir / "commits" / commit_id
+        if commit_path.is_symlink():
+            return None
+        try:
+            resolved = commit_path.resolve()
+            if resolved.parent != commits_root:
+                return None
+        except Exception:
+            return None
+        if not resolved.exists() or not resolved.is_file():
+            return None
+
+        commit_data = {
+            "id": commit_id,
+            "parent": "-",
+            "parent2": "",
+            "time": "",
+            "message": "",
+            "files_map": {},
+            "mtime": resolved.stat().st_mtime,
+        }
+        in_files = False
+        for line in resolved.read_text(encoding="utf-8", errors="replace").splitlines():
+            if in_files:
+                parts = line.strip().split(" ", 1)
+                if len(parts) == 2:
+                    commit_data["files_map"][parts[1].replace("\\", "/")] = parts[0]
+            elif line.startswith("parent "):
+                commit_data["parent"] = line[7:].strip()
+            elif line.startswith("parent2 "):
+                commit_data["parent2"] = line[8:].strip()
+            elif line.startswith("time "):
+                commit_data["time"] = line[5:].strip()
+            elif line.startswith("message "):
+                commit_data["message"] = line[8:].strip()
+            elif line == "files":
+                in_files = True
+        return commit_data
+
+    def _read_repo_vcs_refs(self, repo_dir: Path):
+        """Read HEAD and branch reference tips safely (read-only)."""
+        vcs_dir = repo_dir / ".branchlite"
+        head_file = vcs_dir / "HEAD"
+        current_branch = head_file.read_text(encoding="utf-8").strip() if head_file.exists() and not head_file.is_symlink() else "main"
+        branch_tips = {}
+        commit_to_branches = {}
+        branches_dir = vcs_dir / "branches"
+        if branches_dir.exists() and branches_dir.is_dir():
+            for b in sorted(branches_dir.iterdir(), key=lambda item: item.name.lower()):
+                if b.is_symlink() or not b.is_file():
+                    continue
+                tip = b.read_text(encoding="utf-8").strip()
+                branch_tips[b.name] = tip
+                if tip and tip != "-":
+                    commit_to_branches.setdefault(tip, []).append(b.name)
+        return current_branch, branch_tips, commit_to_branches
+
+    def _collect_ancestors(self, vcs_dir: Path, start_commit_id: str, max_nodes: int = MAX_DAG_VISITED):
+        """BFS ancestor collection with cycle and depth protection."""
+        depths = {}
+        ordered = []
+        if not start_commit_id or start_commit_id == "-":
+            return set(), depths
+        queue = deque([(start_commit_id, 0)])
+        while queue and len(depths) < max_nodes:
+            cid, dist = queue.popleft()
+            if not cid or cid == "-" or cid in depths:
+                continue
+            cobj = self._load_commit_object(vcs_dir, cid)
+            if not cobj:
+                continue
+            depths[cid] = dist
+            ordered.append(cid)
+            for p_field in ("parent", "parent2"):
+                pid = cobj.get(p_field, "")
+                if pid and pid != "-" and pid not in depths:
+                    queue.append((pid, dist + 1))
+        return set(ordered), depths
+
+    def _find_common_ancestor(self, vcs_dir: Path, commit_a: str, commit_b: str) -> str:
+        """Find closest common ancestor commit ID across 2-parent DAG with cycle protection."""
+        ancestors_a, _ = self._collect_ancestors(vcs_dir, commit_a)
+        if not ancestors_a or not commit_b or commit_b == "-":
+            return ""
+        visited_b = set()
+        queue = deque([commit_b])
+        while queue and len(visited_b) < MAX_DAG_VISITED:
+            cid = queue.popleft()
+            if not cid or cid == "-" or cid in visited_b:
+                continue
+            if cid in ancestors_a:
+                return cid
+            cobj = self._load_commit_object(vcs_dir, cid)
+            if not cobj:
+                continue
+            visited_b.add(cid)
+            for p_field in ("parent", "parent2"):
+                pid = cobj.get(p_field, "")
+                if pid and pid != "-" and pid not in visited_b:
+                    queue.append(pid)
+        return ""
+
+    def _remove_from_index(self, repo_dir: Path, rel_paths: set):
+        index_file = repo_dir / ".branchlite" / "index"
+        if index_file.exists() and rel_paths:
+            lines = index_file.read_text(encoding="utf-8").splitlines()
+            new_lines = []
+            for l in lines:
+                parts = l.strip().split(" ", 1)
+                if len(parts) == 2 and parts[1] in rel_paths:
+                    continue
+                if l.strip():
+                    new_lines.append(l)
+            index_file.write_text("\n".join(new_lines) + ("\n" if new_lines else ""), encoding="utf-8")
+
+    def _scan_repo_workspace(self, repo_dir: Path, head_map: dict, staged_map: dict) -> dict:
+        """
+        Recursively scan repo_dir safely (skipping symlinks, protected dirs, generated binaries).
+        Computes per-file status against both index and HEAD and separates emptyFolders from trackedFolders.
+        """
+        working_files_data = {}
+        disk_folders = set()
+        non_empty_folders = set()
+
+        def _walk(curr_dir: Path, rel_parts: tuple[str, ...]):
+            try:
+                entries = sorted(curr_dir.iterdir(), key=lambda p: p.name.lower())
+            except Exception:
+                return
+            for entry in entries:
+                if entry.is_symlink():
+                    continue
+                next_parts = rel_parts + (entry.name,)
+                if is_excluded_rel_parts(next_parts):
+                    continue
+                # Also guard legacy root repo directory just in case
+                if repo_dir.resolve() == REPO_DIR.resolve() and next_parts[0] in {"demo", "demo_branches", "include", "src", "gui", "ARCHITECTURE.png", ".gitignore"}:
+                    continue
+                rel_posix = "/".join(next_parts)
+                if entry.is_dir():
+                    disk_folders.add(rel_posix)
+                    _walk(entry, next_parts)
+                elif entry.is_file():
+                    raw = entry.read_bytes()
+                    working_files_data[rel_posix] = {
+                        "size": len(raw),
+                        "hash": fnv1a64_bytes(raw),
+                    }
+                    # Mark all ancestor folders as containing at least one file
+                    for i in range(1, len(next_parts)):
+                        non_empty_folders.add("/".join(next_parts[:i]))
+
+        if repo_dir.exists():
+            _walk(repo_dir, ())
+
+        tracked_folders = set()
+        for fpath in head_map.keys():
+            parts = fpath.replace("\\", "/").split("/")
+            for i in range(1, len(parts)):
+                tracked_folders.add("/".join(parts[:i]))
+
+        empty_folders = sorted(disk_folders - non_empty_folders)
+        working_folders = sorted(disk_folders)
+        sorted_tracked_folders = sorted(tracked_folders)
+
+        working_files = sorted(working_files_data.keys())
+        file_details = []
+        file_statuses = {}
+        deleted_files = []
+
+        for f in working_files:
+            info = working_files_data[f]
+            w_hash = info["hash"]
+            s_hash = staged_map.get(f)
+            h_hash = head_map.get(f)
+            is_staged = s_hash is not None
+            in_head = h_hash is not None
+
+            if is_staged:
+                if w_hash != s_hash:
+                    st_label = "staged_modified"
+                elif not in_head:
+                    st_label = "staged_new"
+                else:
+                    st_label = "staged"
+            else:
+                if not in_head:
+                    st_label = "untracked"
+                elif w_hash != h_hash:
+                    st_label = "modified"
+                else:
+                    st_label = "clean"
+
+            baseline = s_hash if is_staged else h_hash
+            dirty = (w_hash != baseline)
+            file_statuses[f] = st_label
+            file_details.append({
+                "file": f,
+                "size": info["size"],
+                "status": st_label,
+                "staged": is_staged,
+                "inHead": in_head,
+                "dirty": dirty,
+            })
+
+        for f in sorted(set(head_map.keys()) | set(staged_map.keys())):
+            if f not in working_files_data:
+                deleted_files.append(f)
+                file_statuses[f] = "deleted"
+
+        return {
+            "workingFiles": working_files,
+            "workingFileDetails": file_details,
+            "fileStatuses": file_statuses,
+            "deletedFiles": deleted_files,
+            "workingFolders": working_folders,
+            "trackedFolders": sorted_tracked_folders,
+            "emptyFolders": empty_folders,
+        }
+
     def get_repo_status(self, repo_dir: Path, repo_info: dict = None):
         vcs_dir = repo_dir / ".branchlite"
         if not vcs_dir.exists():
+            scan = self._scan_repo_workspace(repo_dir, {}, {})
             return {
                 "initialized": False,
                 "currentBranch": None,
                 "branches": [],
                 "commits": [],
                 "stagedFiles": [],
-                "workingFiles": [],
+                **scan,
                 "repo_id": repo_info.get("id") if repo_info else "guest_default",
                 "repo_name": repo_info.get("name") if repo_info else "workspace",
                 "owner_id": repo_info.get("owner_id") if repo_info else "guest"
@@ -1274,17 +2843,19 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
         # All branches
         branches_dir = vcs_dir / "branches"
         branches = []
+        head_tip = ""
         if branches_dir.exists():
             for b in sorted(branches_dir.iterdir()):
                 if b.is_file():
-                    branches.append({
-                        "name": b.name,
-                        "tip": b.read_text(encoding="utf-8").strip()
-                    })
+                    tip = b.read_text(encoding="utf-8").strip()
+                    branches.append({"name": b.name, "tip": tip})
+                    if b.name == current_branch:
+                        head_tip = tip
 
         # Parse Commits
         commits_dir = vcs_dir / "commits"
         commits = []
+        head_map = {}
         if commits_dir.exists():
             for c in sorted(commits_dir.iterdir(), key=os.path.getmtime, reverse=True):
                 if c.is_file():
@@ -1303,6 +2874,8 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                             parts = line.strip().split(" ", 1)
                             if len(parts) == 2:
                                 commit_data["files"].append({"hash": parts[0], "file": parts[1]})
+                                if c.name == head_tip:
+                                    head_map[parts[1]] = parts[0]
                         elif line.startswith("parent "):
                             commit_data["parent"] = line[7:].strip()
                         elif line.startswith("parent2 "):
@@ -1318,22 +2891,16 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
         # Staged files from index
         index_file = vcs_dir / "index"
         staged = []
+        staged_map = {}
         if index_file.exists():
             for line in index_file.read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     parts = line.strip().split(" ", 1)
                     if len(parts) == 2:
                         staged.append({"hash": parts[0], "file": parts[1]})
+                        staged_map[parts[1]] = parts[0]
 
-        # Working directory files inside this specific repo
-        ignored_names = {
-            ".branchlite", ".git", ".vscode", "demo", "demo_branches", "include", "src", "gui", "ARCHITECTURE.png", ".gitignore", "collab_data"
-        }
-        working = []
-        for f in repo_dir.iterdir():
-            if f.name not in ignored_names and not f.name.endswith(".exe"):
-                if f.is_file():
-                    working.append(f.name)
+        scan = self._scan_repo_workspace(repo_dir, head_map, staged_map)
 
         return {
             "initialized": True,
@@ -1341,7 +2908,7 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
             "branches": branches,
             "commits": commits,
             "stagedFiles": staged,
-            "workingFiles": sorted(working),
+            **scan,
             "repo_id": repo_info.get("id") if repo_info else "guest_default",
             "repo_name": repo_info.get("name") if repo_info else "workspace",
             "owner_id": repo_info.get("owner_id") if repo_info else "guest"
@@ -1412,10 +2979,9 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                             files.append({"file": parts[1], "hash": parts[0], "size": sz})
 
         elif stype == "working":
-            ignored_names = {".branchlite", ".git", ".vscode", "demo", "demo_branches", "include", "src", "gui", "ARCHITECTURE.png", ".gitignore", "collab_data"}
-            for f in sorted(repo_dir.iterdir()):
-                if f.name not in ignored_names and not f.name.endswith(".exe") and f.is_file():
-                    files.append({"file": f.name, "hash": "working", "size": f.stat().st_size})
+            scan = self._scan_repo_workspace(repo_dir, {}, {})
+            for detail in scan["workingFileDetails"]:
+                files.append({"file": detail["file"], "hash": "working", "size": detail["size"]})
 
         return files
 
@@ -1458,7 +3024,8 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                     for line in lines:
                         if in_files:
                             parts = line.strip().split(" ", 1)
-                            if len(parts) == 2 and parts[1] == filename:
+                            norm_target = filename.replace("\\", "/")
+                            if len(parts) == 2 and parts[1] == norm_target:
                                 blob_path = vcs_dir / "objects" / parts[0]
                                 if blob_path.exists():
                                     return self.read_file_safe(blob_path), parts[0]
@@ -1476,21 +3043,20 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
 
         elif stype == "staged":
             index_file = vcs_dir / "index"
+            norm_target = filename.replace("\\", "/")
             if index_file.exists():
                 for line in index_file.read_text(encoding="utf-8").splitlines():
                     parts = line.strip().split(" ", 1)
-                    if len(parts) == 2 and parts[1] == filename:
+                    if len(parts) == 2 and parts[1] == norm_target:
                         blob_path = vcs_dir / "objects" / parts[0]
                         if blob_path.exists():
                             return self.read_file_safe(blob_path), parts[0]
             return None, None
 
         elif stype == "working":
-            safe_name = Path(filename).name
-            p = (repo_dir / safe_name).resolve()
             try:
-                p.relative_to(repo_dir.resolve())
-            except ValueError:
+                p, _ = resolve_repo_relative_path(repo_dir, filename)
+            except Exception:
                 return None, None
             if p.exists() and p.is_file():
                 return self.read_file_safe(p), "working"

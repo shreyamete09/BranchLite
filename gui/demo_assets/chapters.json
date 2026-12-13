@@ -1,0 +1,50 @@
+{
+  "duration": 586.21,
+  "chapters": [
+    {
+      "title": "Part 1: Getting Started & Registration",
+      "start": 0.0,
+      "timeLabel": "0:00"
+    },
+    {
+      "title": "Part 2: Understanding the Dashboard",
+      "start": 73.65,
+      "timeLabel": "1:13"
+    },
+    {
+      "title": "Part 3: Repository Management",
+      "start": 135.98,
+      "timeLabel": "2:15"
+    },
+    {
+      "title": "Part 4: Working with Files",
+      "start": 185.95,
+      "timeLabel": "3:05"
+    },
+    {
+      "title": "Part 5: Version Control Operations",
+      "start": 265.66,
+      "timeLabel": "4:25"
+    },
+    {
+      "title": "Part 5b: Merge Conflicts & Graph",
+      "start": 376.43,
+      "timeLabel": "6:16"
+    },
+    {
+      "title": "Part 6: Collaboration & Sharing",
+      "start": 428.87,
+      "timeLabel": "7:08"
+    },
+    {
+      "title": "Part 7: Contributors, Notifications & Profile",
+      "start": 533.17,
+      "timeLabel": "8:53"
+    },
+    {
+      "title": "Part 8: Summary & Next Steps",
+      "start": 561.44,
+      "timeLabel": "9:21"
+    }
+  ]
+}

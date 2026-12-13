@@ -1,0 +1,163 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:08.180
+Welcome to BranchLite, a lightweight version control and code collaboration platform powered by a custom C++17 engine.
+
+00:00:08.460 --> 00:00:18.710
+Whether you are learning version control for the first time or managing class projects, BranchLite makes every snapshot, branch, and merge visual and easy to follow.
+
+00:00:18.990 --> 00:00:29.210
+On the public homepage, you can explore core features, the four-step workflow, and the layered architecture that connects this web interface to the C++17 executable.
+
+00:00:30.070 --> 00:00:36.890
+Let's get started by creating a brand-new account. Click Get Started on the homepage to open the registration dialog.
+
+00:00:37.170 --> 00:00:49.630
+Enter your full name, choose a unique username, and set a secure password. BranchLite hashes every password using PBKDF2 with SHA-256 before saving it in SQLite.
+
+00:00:49.910 --> 00:00:55.770
+Once you click Create Account, you are signed in immediately and taken right into BranchLite Studio.
+
+00:00:56.610 --> 00:01:03.810
+Logging out and signing back in is just as simple. Click the logout icon beside your profile badge in the top-right corner.
+
+00:01:04.090 --> 00:01:11.770
+To return to your account later, click Sign In, enter your username and password, and your session is restored securely.
+
+00:01:13.650 --> 00:01:19.770
+After logging in, you arrive in BranchLite Studio. Let's take a quick tour of the navigation layout.
+
+00:01:20.050 --> 00:01:31.520
+Along the top header, you have quick shortcuts to the File Explorer and Diff Viewer, a Reset Fresh button, an active branch indicator, your notifications bell, and your profile badge.
+
+00:01:31.800 --> 00:01:45.530
+Directly beneath the header is the main navigation bar with tabs for My Workspace, My Repositories, Friends, Friend Requests, Shared With Me, Shared By Me, Contributors, Notifications, and Profile.
+
+00:01:46.380 --> 00:01:52.840
+The main My Workspace view is organized into three clean columns plus a live terminal bar at the bottom.
+
+00:01:53.120 --> 00:02:04.780
+On the left are your core Git-style operations: initializing a repository, staging files, recording commits, managing branches, running three-way merges, and undoing commits.
+
+00:02:05.060 --> 00:02:15.120
+In the center sits your live Commit History and Graph timeline, and on the right are tabs for Staging, the snapshot File Explorer, and the line-by-line Diff Viewer.
+
+00:02:15.980 --> 00:02:24.810
+Next, let's look at managing repositories. Click My Repositories in the navigation bar to view your isolated cloud repositories.
+
+00:02:25.090 --> 00:02:32.750
+Click New Repository, give your project a name such as student-grade-tracker, add a short description, and click Create.
+
+00:02:33.030 --> 00:02:42.560
+BranchLite creates a dedicated, isolated storage directory on the server and displays your new repository card with its file count and active status.
+
+00:02:43.410 --> 00:02:52.550
+Now switch back to My Workspace. Notice the Reset Fresh button resets the local demonstration workspace cleanly whenever you want to start from scratch.
+
+00:02:52.830 --> 00:03:05.090
+Click Init Repo in the top-left of Git Operations. Under the hood, this runs branchlite init, creating the .branchlite folder with objects, commits, branches, and HEAD pointing to main.
+
+00:03:05.950 --> 00:03:16.010
+Now let's bring project files into the workspace. In the right-hand Staging panel, you can drag and drop files or click the upload box to select files from your computer.
+
+00:03:16.290 --> 00:03:30.210
+Here we upload main.cpp, student.h, student.cpp, and notes.txt. Every uploaded file appears immediately under Workspace Files, ready to inspect, share, or stage.
+
+00:03:31.060 --> 00:03:39.870
+Click view beside student.cpp to open the built-in File Preview modal. Notice the line numbers, file line count, and Copy button.
+
+00:03:40.150 --> 00:03:51.930
+Suppose we update student.cpp locally to raise the passing score from sixty to seventy, and upload the revised file. Watch how the workspace keeps it ready for you to review and stage.
+
+00:03:52.790 --> 00:04:04.050
+Staging lets you choose exactly which file changes belong in your next commit. Click the plus Stage button next to main.cpp, student.h, and student.cpp.
+
+00:04:04.330 --> 00:04:16.620
+You can also type a filename or a dot in the manual Stage File input and click Stage. Every staged file gets hashed using 64-bit FNV-1a and stored in the Staging Index.
+
+00:04:16.900 --> 00:04:24.820
+If you change your mind before committing, simply click unstage next to a file in the Staging Index, and stage it again whenever you are ready.
+
+00:04:25.660 --> 00:04:36.750
+With our files staged, let's record our first snapshot. Click the Commit Staged Changes box, enter a clear message like Initial student tracker project, and click Record Commit.
+
+00:04:37.030 --> 00:04:50.330
+The C++17 engine creates an immutable commit object, updates the main branch pointer, clears the staging index, and renders our first commit card in the center timeline with its short hash and file count.
+
+00:04:51.170 --> 00:04:59.570
+Branches let you build new features safely without affecting your main code. Under Branch Management, type feature-grading and click Create.
+
+00:04:59.850 --> 00:05:10.840
+Next, select feature-grading from the branch dropdown and click Checkout. Look at the green branch badge in the top header—it updates immediately to show that HEAD is now on feature-grading.
+
+00:05:11.700 --> 00:05:20.000
+Now let's upload an updated notes.txt on our feature branch, click plus Stage, and record a commit describing our grading update.
+
+00:05:20.280 --> 00:05:32.060
+Let's open the Explorer tab on the right panel. Using the Explore Snapshot selector, you can inspect the exact files captured inside any branch or any past commit at a glance.
+
+00:05:32.920 --> 00:05:39.660
+Before merging branches, it is good practice to compare changes. Switch back to the main branch using Checkout.
+
+00:05:39.940 --> 00:05:51.770
+Now open the Diff tab, or click Preview Diff inside the Three-Way Merge box. BranchLite displays color-coded line additions in green and deletions in red so you know exactly what will change.
+
+00:05:52.630 --> 00:06:04.580
+Everything looks clean, so let's click Merge to HEAD. BranchLite's C++ merge engine uses Breadth-First Search to locate the common ancestor and creates a merge commit connecting both branches.
+
+00:06:04.860 --> 00:06:15.560
+If you ever commit too early, click Reset Rollback 1 Commit under Undo Last Commit. Reset moves the branch pointer back to the parent commit while keeping your working files intact.
+
+00:06:16.430 --> 00:06:27.010
+What happens when two branches edit the exact same file differently? Let's open Practice Mode on the demo page to see BranchLite's safe three-way merge conflict protection in action.
+
+00:06:27.290 --> 00:06:37.180
+Here we initialize a sandbox repository, commit notes.txt on main, create a conflicting edit on a second branch, and attempt to merge back into main.
+
+00:06:37.460 --> 00:06:52.480
+Instead of silently overwriting anyone's code, BranchLite pauses the merge and marks the conflicting lines. You can compare Current versus Incoming side by side, choose a resolution or edit manually, and complete the merge commit safely.
+
+00:07:08.870 --> 00:07:16.210
+Now let's explore BranchLite's collaboration features back in the main Studio. Click Friend Requests in the navigation bar.
+
+00:07:16.490 --> 00:07:25.710
+Search for a teammate by username—here we search for Maya—and click Send Request. Connected teammates can share files and review updates together.
+
+00:07:26.560 --> 00:07:35.920
+When Maya logs in and opens Friend Requests, she sees the incoming request with Accept and Reject buttons. Clicking Accept connects both accounts.
+
+00:07:36.200 --> 00:07:42.200
+Opening the Friends tab displays every connected friend along with quick options to manage connections.
+
+00:07:43.060 --> 00:07:54.100
+Back in Alex's Workspace, click the purple Share button beside student.cpp. This publishes the file to Collaborate and opens the Selective File Sharing dialog.
+
+00:07:54.380 --> 00:08:05.830
+Choose Maya from your friends dropdown, select either View Only or Can Edit permission, and click Grant Share Access. Under Shared By Me, you can review or revoke access anytime.
+
+00:08:06.690 --> 00:08:13.070
+Now let's view Maya's account under Shared With Me. She sees student.cpp labeled with her Can Edit badge.
+
+00:08:13.350 --> 00:08:28.350
+Clicking Edit and Commit opens the live collaborative code editor with the file's remote commit history on the right. Maya can update the code, enter a message, click Commit to Cloud, or click Sync to Local to pull the file into her workspace.
+
+00:08:29.200 --> 00:08:42.950
+BranchLite also protects collaborators against accidental overwrites. If Alex tries to commit changes based on an older version after Maya already pushed an update, the Simultaneous Modification Conflict modal appears.
+
+00:08:43.230 --> 00:08:52.300
+Alex can inspect the Server Latest Version alongside his own modification and explicitly choose Accept Server Version or Keep Mine and Override.
+
+00:08:53.170 --> 00:09:02.190
+Let's check the remaining dashboard sections. The Contributors tab summarizes every teammate's remote commit activity and contributed files.
+
+00:09:02.470 --> 00:09:11.590
+The Notifications tab collects real-time alerts for friend requests, file shares, and collaborator commits, with a one-click Mark All as Read button.
+
+00:09:11.870 --> 00:09:20.580
+Finally, your Profile page shows your account ID, join date, and live totals for Friends, Shared Files, and Remote Commits.
+
+00:09:21.440 --> 00:09:34.040
+You have now seen the complete BranchLite workflow—from signing up and managing isolated repositories to staging, branching, three-way merging, resolving conflicts, and collaborating with friends.
+
+00:09:34.320 --> 00:09:45.340
+Whenever you want to practice without affecting real repositories, you can also try the Practice Mode sandbox right from the demo page. Thank you for watching, and happy coding with BranchLite!

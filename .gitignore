@@ -9,3 +9,20 @@
 
 # Local application data
 .branchlite/
+/collab_data/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Backup snapshots
+*.bak*
+
+# Temporary scratch and legacy local artifacts
+/scratch/test_tts.mp3
+/scratch/p4_tmp/
+/scratch/video_build/
+/demo/
+/demo_branches/
+/main.cpp
+/heyyy.txt

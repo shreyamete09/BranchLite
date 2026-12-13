@@ -190,22 +190,54 @@ def fnv1a64_hash(content: str) -> str:
         h = (h * prime) & mask
     return f"{h:016x}"
 
+def cleanup_expired_sessions(conn=None):
+    """Delete expired session rows without disturbing active sessions."""
+    own_conn = conn is None
+    if own_conn:
+        conn = get_db()
+    now_dt = datetime.datetime.now(datetime.timezone.utc)
+    rows = conn.execute("SELECT token, expires_at FROM sessions").fetchall()
+    expired_tokens = []
+    for row in rows:
+        try:
+            exp_dt = datetime.datetime.fromisoformat(row["expires_at"])
+            if exp_dt.tzinfo is None:
+                exp_dt = exp_dt.replace(tzinfo=datetime.timezone.utc)
+            if now_dt > exp_dt:
+                expired_tokens.append((row["token"],))
+        except Exception:
+            expired_tokens.append((row["token"],))
+    if expired_tokens:
+        conn.executemany("DELETE FROM sessions WHERE token = ?", expired_tokens)
+        if own_conn:
+            conn.commit()
+    if own_conn:
+        conn.close()
+    return len(expired_tokens)
+
+
+def is_valid_username(username: str) -> bool:
+    return bool(re.match(r"^[a-z0-9][a-z0-9_.-]{2,31}$", username or ""))
+
+
 # User Accounts
 def register_user(username: str, display_name: str, password: str):
-    username = username.strip().lower()
-    display_name = display_name.strip()
-    if not username or len(username) < 3:
-        raise ValueError("Username must be at least 3 characters long.")
-    if not password or len(password) < 4:
-        raise ValueError("Password must be at least 4 characters long.")
+    username = (username or "").strip().lower()
+    display_name = (display_name or "").strip()
+    if not is_valid_username(username):
+        raise ValueError("Username must be 3-32 characters using letters, numbers, '.', '_', or '-' and start with a letter or digit.")
+    if not password or len(password) < 4 or len(password) > 128:
+        raise ValueError("Password must be between 4 and 128 characters long.")
     if not display_name:
         display_name = username
+    if len(display_name) > 64:
+        raise ValueError("Display name must be at most 64 characters long.")
 
     # Generate user ID
     user_id = f"usr_{secrets.token_hex(6)}"
     pwd_hash, salt = hash_password(password)
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    colors = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6"]
+    colors = ["#6366f1", "#5B3CC4", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6"]
     avatar_color = colors[len(username) % len(colors)]
 
     conn = get_db()
@@ -229,16 +261,18 @@ def register_user(username: str, display_name: str, password: str):
     }
 
 def login_user(username: str, password: str):
-    username = username.strip().lower()
+    username = (username or "").strip().lower()
     conn = get_db()
     row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
     if not row:
         conn.close()
         raise ValueError("Invalid username or password.")
 
-    if not verify_password(password, row["salt"], row["password_hash"]):
+    if not verify_password(password or "", row["salt"], row["password_hash"]):
         conn.close()
         raise ValueError("Invalid username or password.")
+
+    cleanup_expired_sessions(conn)
 
     token = secrets.token_hex(24)
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -270,15 +304,26 @@ def get_user_from_token(token: str):
         JOIN users u ON s.user_id = u.id
         WHERE s.token = ?
     """, (token,)).fetchone()
-    conn.close()
     if not row:
-        return None
-    
-    # check expiry
-    expires = datetime.datetime.fromisoformat(row["expires_at"])
-    if datetime.datetime.now(datetime.timezone.utc) > expires:
+        conn.close()
         return None
 
+    # Check expiry and remove expired token from database
+    try:
+        expires = datetime.datetime.fromisoformat(row["expires_at"])
+        if expires.tzinfo is None:
+            expires = expires.replace(tzinfo=datetime.timezone.utc)
+        is_expired = datetime.datetime.now(datetime.timezone.utc) > expires
+    except Exception:
+        is_expired = True
+
+    if is_expired:
+        conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        conn.commit()
+        conn.close()
+        return None
+
+    conn.close()
     return {
         "id": row["id"],
         "username": row["username"],
@@ -294,6 +339,69 @@ def logout_user(token: str):
     conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
     conn.commit()
     conn.close()
+
+
+def update_user_profile(user_id: str, display_name: str, avatar_color: str = None) -> dict:
+    """Update authenticated user's display name and optional avatar color."""
+    clean_name = (display_name or "").strip()
+    if not clean_name or len(clean_name) > 64:
+        raise ValueError("Display name must be between 1 and 64 characters long.")
+
+    conn = get_db()
+    row = conn.execute("SELECT id, username, display_name, avatar_color, created_at FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise FileNotFoundError("User not found.")
+
+    clean_color = row["avatar_color"] or "#6366f1"
+    if avatar_color is not None and str(avatar_color).strip():
+        cand = str(avatar_color).strip()
+        if not re.match(r"^#[0-9a-fA-F]{6}$", cand):
+            conn.close()
+            raise ValueError("Avatar color must be a valid hex color (e.g. #5B3CC4).")
+        clean_color = cand
+
+    conn.execute(
+        "UPDATE users SET display_name = ?, avatar_color = ? WHERE id = ?",
+        (clean_name, clean_color, user_id),
+    )
+    conn.commit()
+    conn.close()
+    return {
+        "id": row["id"],
+        "username": row["username"],
+        "display_name": clean_name,
+        "avatar_color": clean_color,
+        "created_at": row["created_at"],
+    }
+
+
+def change_user_password(user_id: str, current_password: str, new_password: str, keep_token: str = None) -> dict:
+    """Verify current password, rotate PBKDF2 salt+hash, and revoke other sessions."""
+    if not current_password:
+        raise ValueError("Current password is required.")
+    if not new_password or len(new_password) < 4 or len(new_password) > 128:
+        raise ValueError("New password must be between 4 and 128 characters long.")
+
+    conn = get_db()
+    row = conn.execute("SELECT id, password_hash, salt FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise FileNotFoundError("User not found.")
+
+    if not verify_password(current_password, row["salt"], row["password_hash"]):
+        conn.close()
+        raise ValueError("Current password is incorrect.")
+
+    new_hash, new_salt = hash_password(new_password)
+    conn.execute("UPDATE users SET password_hash = ?, salt = ? WHERE id = ?", (new_hash, new_salt, user_id))
+    if keep_token:
+        conn.execute("DELETE FROM sessions WHERE user_id = ? AND token != ?", (user_id, keep_token))
+    else:
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+    return {"success": True, "message": "Password updated successfully."}
 
 def search_users(query: str, current_user_id: str):
     query = f"%{query.strip().lower()}%"
@@ -626,6 +734,104 @@ def delete_repository(user_id: str, repo_id: str) -> dict:
     conn.close()
     return {"success": True, "message": f"Repository '{repo['name']}' deleted successfully."}
 
+def touch_repository_updated(user_id: str, repo_id: str):
+    """Update repository activity timestamp strictly when owned by user_id."""
+    if not user_id or not repo_id or repo_id == "guest_default":
+        return
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    conn = get_db()
+    conn.execute(
+        "UPDATE repositories SET updated_at = ? WHERE id = ? AND owner_id = ?",
+        (now, repo_id, user_id),
+    )
+    conn.commit()
+    conn.close()
+
+
+def _inspect_repo_vcs(repo_dir: Path, repo_info: dict = None) -> dict:
+    """Safely inspect .branchlite metadata for a validated repository directory."""
+    if not repo_dir.exists():
+        return {
+            "initialized": False,
+            "current_branch": None,
+            "branches": [],
+            "commits": [],
+            "disk_file_count": 0,
+        }
+
+    disk_files = [
+        f.name for f in repo_dir.iterdir()
+        if f.is_file() and f.name != ".branchlite" and not f.name.endswith(".exe")
+    ]
+    vcs_dir = repo_dir / ".branchlite"
+    if not vcs_dir.exists():
+        return {
+            "initialized": False,
+            "current_branch": None,
+            "branches": [],
+            "commits": [],
+            "disk_file_count": len(disk_files),
+        }
+
+    head_file = vcs_dir / "HEAD"
+    current_branch = head_file.read_text(encoding="utf-8").strip() if head_file.exists() else "main"
+
+    branches = []
+    branches_dir = vcs_dir / "branches"
+    if branches_dir.exists():
+        for b in sorted(branches_dir.iterdir()):
+            if b.is_file():
+                branches.append({
+                    "name": b.name,
+                    "tip": b.read_text(encoding="utf-8").strip(),
+                    "is_head": b.name == current_branch,
+                })
+
+    commits = []
+    commits_dir = vcs_dir / "commits"
+    if commits_dir.exists():
+        for c in sorted(commits_dir.iterdir(), key=os.path.getmtime, reverse=True):
+            if not c.is_file():
+                continue
+            lines = c.read_text(encoding="utf-8", errors="replace").splitlines()
+            cdata = {
+                "id": c.name,
+                "parent": "-",
+                "parent2": "",
+                "time": "",
+                "message": "",
+                "file_count": 0,
+                "mtime": c.stat().st_mtime,
+            }
+            if repo_info:
+                cdata["repo_id"] = repo_info["id"]
+                cdata["repo_name"] = repo_info["name"]
+            in_files = False
+            for line in lines:
+                if in_files:
+                    if line.strip():
+                        cdata["file_count"] += 1
+                elif line.startswith("parent "):
+                    cdata["parent"] = line[7:].strip()
+                elif line.startswith("parent2 "):
+                    cdata["parent2"] = line[8:].strip()
+                elif line.startswith("time "):
+                    cdata["time"] = line[5:].strip()
+                elif line.startswith("message "):
+                    cdata["message"] = line[8:].strip()
+                elif line.strip() == "files":
+                    in_files = True
+            commits.append(cdata)
+
+    return {
+        "initialized": True,
+        "current_branch": current_branch,
+        "branches": branches,
+        "commits": commits,
+        "disk_file_count": len(disk_files),
+    }
+
+
 def get_user_repositories(owner_id: str):
     conn = get_db()
     rows = conn.execute("""
@@ -642,15 +848,139 @@ def get_user_repositories(owner_id: str):
         d = dict(r)
         try:
             rdir = get_repo_storage_dir(r["owner_id"], r["id"])
-            if rdir.exists():
-                disk_files = [f.name for f in rdir.iterdir() if f.is_file() and f.name != ".branchlite"]
-                d["disk_file_count"] = len(disk_files)
-            else:
-                d["disk_file_count"] = 0
+            vcs = _inspect_repo_vcs(rdir, d)
+            d["disk_file_count"] = vcs["disk_file_count"]
+            d["current_branch"] = vcs["current_branch"]
+            d["branch_count"] = len(vcs["branches"])
+            d["commit_count"] = len(vcs["commits"])
         except Exception:
             d["disk_file_count"] = 0
+            d["current_branch"] = None
+            d["branch_count"] = 0
+            d["commit_count"] = 0
         results.append(d)
     return results
+
+
+def get_user_dashboard_summary(user_id: str) -> dict:
+    """Aggregate repositories, commits, active branches, and activity strictly for user_id."""
+    conn = get_db()
+    user_row = conn.execute(
+        "SELECT id, username, display_name, avatar_color, created_at FROM users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+    if not user_row:
+        conn.close()
+        raise FileNotFoundError("User not found.")
+
+    friends_count = conn.execute(
+        "SELECT COUNT(*) FROM friends WHERE user_id1 = ? OR user_id2 = ?",
+        (user_id, user_id),
+    ).fetchone()[0]
+    remote_commits_count = conn.execute(
+        "SELECT COUNT(*) FROM commits WHERE author_id = ?",
+        (user_id,),
+    ).fetchone()[0]
+    shared_with_me_count = conn.execute(
+        "SELECT COUNT(*) FROM file_shares WHERE shared_with_id = ?",
+        (user_id,),
+    ).fetchone()[0]
+    shared_by_me_count = conn.execute(
+        "SELECT COUNT(*) FROM file_shares WHERE owner_id = ?",
+        (user_id,),
+    ).fetchone()[0]
+    conn.close()
+
+    repos = get_user_repositories(user_id)
+    active_branches = []
+    all_commits = []
+    activity = []
+
+    for repo in repos:
+        rdir = get_repo_storage_dir(user_id, repo["id"])
+        vcs = _inspect_repo_vcs(rdir, repo)
+        for br in vcs["branches"]:
+            active_branches.append({
+                "repo_id": repo["id"],
+                "repo_name": repo["name"],
+                "branch_name": br["name"],
+                "tip": br["tip"],
+                "is_head": br["is_head"],
+            })
+        for c in vcs["commits"]:
+            all_commits.append(c)
+            activity.append({
+                "kind": "commit",
+                "title": f"Committed to {repo['name']}",
+                "detail": c["message"] or "(no message)",
+                "meta": c["id"][:7],
+                "repo_id": repo["id"],
+                "repo_name": repo["name"],
+                "timestamp": c["time"] or repo["updated_at"],
+                "sort_key": c["mtime"],
+            })
+        activity.append({
+            "kind": "repository",
+            "title": f"Repository '{repo['name']}'",
+            "detail": repo.get("description") or "Active repository workspace",
+            "meta": vcs["current_branch"] or "uninitialized",
+            "repo_id": repo["id"],
+            "repo_name": repo["name"],
+            "timestamp": repo["updated_at"] or repo["created_at"],
+            "sort_key": 0.0,
+        })
+
+    # Convert ISO timestamp into epoch fallback for repository & notification events
+    def _iso_epoch(ts: str) -> float:
+        try:
+            dt = datetime.datetime.fromisoformat(ts)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=datetime.timezone.utc)
+            return dt.timestamp()
+        except Exception:
+            return 0.0
+
+    for item in activity:
+        if item["kind"] != "commit" or not item["sort_key"]:
+            item["sort_key"] = _iso_epoch(item["timestamp"])
+
+    notifs = get_user_notifications(user_id)
+    unread_notifs = sum(1 for n in notifs if not n["is_read"])
+    for n in notifs[:10]:
+        activity.append({
+            "kind": n["type"],
+            "title": "Collaboration Activity",
+            "detail": n["message"],
+            "meta": "unread" if not n["is_read"] else "read",
+            "repo_id": None,
+            "repo_name": None,
+            "timestamp": n["created_at"],
+            "sort_key": _iso_epoch(n["created_at"]),
+        })
+
+    all_commits.sort(key=lambda c: c["mtime"], reverse=True)
+    recent_commits = [{k: v for k, v in c.items() if k != "mtime"} for c in all_commits[:12]]
+
+    activity.sort(key=lambda a: a["sort_key"], reverse=True)
+    recent_activity = [{k: v for k, v in a.items() if k != "sort_key"} for a in activity[:15]]
+
+    return {
+        "user": dict(user_row),
+        "stats": {
+            "total_repositories": len(repos),
+            "total_commits": len(all_commits),
+            "remote_commits": remote_commits_count,
+            "total_branches": len(active_branches),
+            "friends_count": friends_count,
+            "shared_with_me": shared_with_me_count,
+            "shared_by_me": shared_by_me_count,
+            "unread_notifications": unread_notifs,
+        },
+        "repositories": repos,
+        "active_branches": active_branches,
+        "recent_commits": recent_commits,
+        "recent_activity": recent_activity,
+    }
 
 def publish_file(owner_id: str, filename: str, content: str, repo_id: str = None):
     filename = Path(filename).name

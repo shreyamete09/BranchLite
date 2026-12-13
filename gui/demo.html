@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BranchLite Interactive Demo — No Login Required</title>
+  <title>BranchLite Interactive Demo — Learn BranchLite in Minutes</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,7 +32,8 @@
             }
           },
           boxShadow: {
-            'card': '0 1px 3px rgba(30, 27, 46, 0.05), 0 6px 18px -4px rgba(91, 60, 196, 0.06)',
+            'card': '0 1px 3px rgba(30, 27, 46, 0.05), 0 6px 20px -4px rgba(91, 60, 196, 0.07)',
+            'card-hover': '0 10px 26px -6px rgba(91, 60, 196, 0.14), 0 4px 10px -2px rgba(30, 27, 46, 0.04)',
           }
         }
       }
@@ -44,10 +45,8 @@
       background-color: #FAF9FF;
       color: #1E1B2E;
     }
-    .tour-highlight {
-      box-shadow: 0 0 0 3px #5B3CC4, 0 10px 26px -6px rgba(91, 60, 196, 0.28) !important;
-      transition: box-shadow 0.2s ease;
-    }
+    .hidden:not(.sm\:inline) { display: none !important; }
+    video { max-width: 100%; }
     .diff-row-add { background: #ecfdf5; color: #065f46; border-left: 3px solid #10b981; }
     .diff-row-del { background: #fff1f2; color: #9f1239; border-left: 3px solid #f43f5e; }
     .diff-row-same { background: #ffffff; color: #475569; border-left: 3px solid transparent; }
@@ -62,10 +61,10 @@
   <!-- TOP NAVIGATION BAR                                                  -->
   <!-- ════════════════════════════════════════════════════════════════════ -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-bl-border">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand + Interactive Demo Label -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + Demo Label -->
       <div class="flex items-center gap-3">
-        <a href="/" class="flex items-center gap-2.5 group" title="Return to Landing Page">
+        <a href="/" class="flex items-center gap-2.5 group" title="Back to BranchLite Home">
           <div class="w-9 h-9 rounded-xl bg-bl-primary flex items-center justify-center shadow-sm group-hover:bg-bl-primaryHover transition-colors">
             <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="6" cy="6" r="2.4" fill="currentColor"></circle>
@@ -78,104 +77,202 @@
         </a>
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-bl-tint text-bl-primary border border-bl-border">
           <span class="w-2 h-2 rounded-full bg-bl-secondary"></span>
-          BranchLite Interactive Demo
-        </span>
-        <span id="demo-session-badge" class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono text-bl-muted bg-slate-50 border border-slate-200">
-          Isolated Sandbox
+          <span id="header-mode-label">Interactive Demo</span>
         </span>
       </div>
 
-      <!-- Right Controls: Active Branch, Tour, Reset, Exit -->
+      <!-- Right Controls -->
       <div class="flex flex-wrap items-center gap-2">
-        <div id="active-branch-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-slate-100 text-bl-muted border border-slate-200">
-          <span class="w-2 h-2 rounded-full bg-amber-500" id="branch-dot"></span>
-          <span id="branch-label">Not Initialized</span>
+        <!-- Practice-only controls -->
+        <div id="practice-header-controls" class="hidden flex-wrap items-center gap-2">
+          <div id="active-branch-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-slate-100 text-bl-muted border border-slate-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500" id="branch-dot"></span>
+            <span id="branch-label">Not Initialized</span>
+          </div>
+
+          <button id="btn-back-to-video" type="button" onclick="showTutorialView()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-bl-primary bg-bl-tint hover:bg-bl-border/60 border border-bl-border transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Watch Tutorial</span>
+          </button>
+
+          <button id="btn-reset-demo" type="button" onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors">
+            <span>Reset Demo</span>
+          </button>
         </div>
 
-        <button id="btn-toggle-tour" type="button" onclick="restartTour()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-bl-primary bg-bl-tint hover:bg-bl-border/60 border border-bl-border transition-colors">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span>Guided Tour</span>
+        <!-- Landing-only secondary quick practice button -->
+        <button id="header-start-practicing-btn" type="button" onclick="startPracticing()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-bl-primary bg-bl-tint hover:bg-bl-border/60 border border-bl-border transition-colors">
+          Practice Sandbox
         </button>
 
-        <button id="btn-reset-demo" type="button" onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>Reset Demo</span>
-        </button>
-
-        <a href="/" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-bl-ink bg-white hover:bg-slate-100 border border-bl-border transition-colors">
-          <span>Exit Demo</span>
+        <a href="/" class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold text-bl-ink bg-white hover:bg-slate-100 border border-bl-border transition-colors">
+          Exit Demo
         </a>
       </div>
     </div>
   </header>
 
   <!-- ════════════════════════════════════════════════════════════════════ -->
-  <!-- GUIDED WALKTHROUGH BANNER                                           -->
+  <!-- VIEW 1: DEMO LANDING SCREEN (VIDEO TUTORIAL + CHAPTERS)             -->
   <!-- ════════════════════════════════════════════════════════════════════ -->
-  <section id="guided-tour-banner" class="bg-white border-b border-bl-border">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div class="flex items-start gap-3">
-        <span id="tour-step-badge" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-bl-primary text-white shrink-0">
-          Step 1 / 10
+  <section id="demo-landing-view" class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6">
+    <!-- Compact Hero Intro (keeps main video player above the fold) -->
+    <div class="text-center max-w-3xl mx-auto space-y-2.5">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white text-bl-primary border border-bl-border shadow-2xs">
+        Complete Website Walkthrough · 09:46 · English Subtitles
+      </span>
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-bl-ink leading-tight">
+        Learn BranchLite in Minutes
+      </h1>
+      <p class="text-sm sm:text-base text-bl-muted leading-relaxed">
+        Watch the complete walkthrough of BranchLite—covering signup, dashboard navigation, repositories, file staging, branching, three-way merging, conflict resolution, and team collaboration.
+      </p>
+    </div>
+
+    <!-- Large Video Player Card (Main Attraction) -->
+    <div class="bg-white rounded-2xl border border-bl-border shadow-card overflow-hidden">
+      <div class="px-4 sm:px-5 py-3 bg-bl-bg/80 border-b border-bl-border flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-bl-primary"></span>
+          <span class="text-xs font-bold text-bl-ink">Complete BranchLite Website Tutorial (09:46)</span>
+        </div>
+        <span id="video-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-bl-tint text-bl-primary border border-bl-border">
+          Checking video...
         </span>
-        <div>
-          <h2 id="tour-step-title" class="text-sm font-bold text-bl-ink">Welcome to BranchLite</h2>
-          <p id="tour-step-desc" class="text-xs text-bl-muted leading-relaxed mt-0.5">
-            This isolated sandbox runs the real C++17 BranchLite engine with no login required. Follow these steps or explore freely!
-          </p>
+      </div>
+
+      <!-- Video Viewport (16:9) -->
+      <div id="video-stage" class="relative aspect-video bg-[#1E1B2E] flex items-center justify-center">
+        <!-- Real Video Player (mounted only when tutorial.mp4 / .webm exists) -->
+        <div id="video-player-container" class="hidden w-full h-full">
+          <video id="demo-tutorial-video" class="w-full h-full object-contain bg-black" controls playsinline preload="metadata" crossorigin="anonymous">
+            Your browser does not support HTML5 video playback.
+          </video>
+        </div>
+
+        <!-- Honest Recording-Pending Placeholder (shown when tutorial.mp4 is missing) -->
+        <div id="video-pending-placeholder" class="p-6 sm:p-10 text-center max-w-xl mx-auto space-y-4">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-bl-accent">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div class="space-y-1.5">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30">
+              Screen Recording Pending
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-white">Tutorial Video Not Recorded Yet</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              The synchronized caption track (<code class="font-mono text-bl-accent">tutorial.vtt</code>) and chapters below are ready. Save your real BranchLite recording as <code class="font-mono text-bl-accent">gui/demo_assets/tutorial.mp4</code> to enable video playback.
+            </p>
+          </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btn-tour-prev" type="button" onclick="prevTourStep()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-bl-ink transition-colors disabled:opacity-40">
-          Previous
-        </button>
-        <button id="btn-tour-next" type="button" onclick="nextTourStep()" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white transition-colors">
-          Next
-        </button>
-        <button id="btn-tour-skip" type="button" onclick="skipTour()" class="px-2.5 py-1.5 text-xs font-medium text-bl-muted hover:text-bl-ink transition-colors">
-          Skip Tour
-        </button>
+      <!-- Quick Accessible Controls Bar + Chapter Anchor -->
+      <div id="video-quick-controls" class="hidden px-4 sm:px-5 py-2.5 bg-white border-t border-bl-border flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-video-playpause" type="button" onclick="toggleVideoPlay()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-bl-primary hover:bg-bl-primaryHover text-white transition-colors">
+            <span id="playpause-label">Play</span>
+          </button>
+          <button id="btn-video-mute" type="button" onclick="toggleVideoMute()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-bl-ink border border-slate-200 transition-colors">
+            <span id="mute-label">Mute</span>
+          </button>
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-mono text-bl-muted">
+            <span>Vol</span>
+            <input id="input-video-volume" type="range" min="0" max="1" step="0.05" value="1" oninput="setVideoVolume(this.value)" class="w-20 accent-[#5B3CC4] cursor-pointer" aria-label="Video volume" />
+          </label>
+          <button id="btn-video-cc" type="button" onclick="toggleVideoCaptions()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-bl-tint text-bl-primary border border-bl-border transition-colors" title="Toggle English Subtitles">
+            <span>CC: On</span>
+          </button>
+          <button id="btn-video-fullscreen" type="button" onclick="requestVideoFullscreen()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-bl-ink border border-slate-200 transition-colors">
+            <span>Fullscreen</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-3 text-[11px] font-mono text-bl-muted">
+          <span id="video-duration-readout">00:00 / 09:46</span>
+          <a href="#video-chapters-section" class="font-sans font-semibold text-bl-primary hover:underline">Chapters</a>
+        </div>
       </div>
+
+      <!-- Synchronized Caption Strip -->
+      <div class="px-4 sm:px-6 py-3.5 bg-bl-tint/50 border-t border-bl-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-white text-bl-primary border border-bl-border shrink-0 mt-0.5">
+            Captions
+          </span>
+          <p id="live-caption-text" class="text-xs sm:text-sm text-bl-ink leading-relaxed">
+            Press Play or select a chapter below to jump directly to any part of the BranchLite tutorial.
+          </p>
+        </div>
+        <span id="live-caption-time" class="text-[11px] font-mono text-bl-muted shrink-0">00:00</span>
+      </div>
+    </div>
+
+    <!-- Video Chapters Section -->
+    <div id="video-chapters-section" class="space-y-4 pt-2">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-bl-ink">Video Chapters</h2>
+          <p class="text-xs sm:text-sm text-bl-muted">Click any chapter to jump straight to that feature in the tutorial video.</p>
+        </div>
+        <span class="text-xs font-mono text-bl-primary font-semibold">9 Chapters · 09:46</span>
+      </div>
+
+      <div id="video-chapters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Optional Secondary Practice Mode Card -->
+    <div class="bg-white rounded-2xl border border-bl-border p-5 sm:p-6 shadow-card flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="space-y-1 text-center sm:text-left">
+        <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-bl-primary">
+          Optional Hands-On Sandbox
+        </div>
+        <h3 class="text-base font-bold text-bl-ink">Want to try BranchLite commands interactively?</h3>
+        <p class="text-xs sm:text-sm text-bl-muted">
+          Launch Practice Mode to test repository initialization, staging, commits, branches, merging, and conflict resolution in an isolated browser session.
+        </p>
+      </div>
+      <button id="btn-start-practicing-hero" type="button" onclick="startPracticing()" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-semibold text-bl-primary bg-bl-tint hover:bg-bl-border/60 border border-bl-border transition-colors shrink-0">
+        Start Practicing
+      </button>
     </div>
   </section>
 
-  <!-- Feedback Toast Bar -->
-  <div id="status-banner" class="hidden max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-3">
-    <div id="status-banner-inner" class="px-4 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-3 border">
-      <span id="status-banner-text"></span>
-      <button type="button" onclick="hideBanner()" class="opacity-70 hover:opacity-100 font-bold">&times;</button>
-    </div>
-  </div>
-
   <!-- ════════════════════════════════════════════════════════════════════ -->
-  <!-- MAIN INTERACTIVE DEMO WORKSPACE                                     -->
+  <!-- VIEW 2: SIMPLIFIED PRACTICE MODE                                    -->
   <!-- ════════════════════════════════════════════════════════════════════ -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 space-y-4">
+  <section id="demo-practice-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
 
-    <!-- Uninitialized Repository Prompt Card -->
-    <div id="tour-target-init" class="bg-white rounded-2xl border border-bl-border p-4 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="space-y-1">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200" id="repo-init-badge">
-            Uninitialized
-          </span>
-          <h3 class="text-sm font-bold text-bl-ink" id="repo-init-heading">Initialize Your Demo Repository</h3>
-        </div>
-        <p class="text-xs text-bl-muted max-w-2xl" id="repo-init-help">
-          5 sample project files are preloaded, but BranchLite is not tracking them yet. Initializing creates <code class="font-mono text-bl-primary">.branchlite/</code> (objects, commits, branches, and HEAD).
+    <!-- Beginner Progress / Next Step Bar -->
+    <div class="bg-white rounded-2xl border border-bl-border px-4 py-3 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-bl-tint text-bl-primary border border-bl-border shrink-0">
+          Next Step
+        </span>
+        <p id="practice-next-step-hint" class="text-xs text-bl-ink font-medium truncate">
+          1. Click Initialize Repository to start tracking the 5 sample files.
         </p>
       </div>
-      <button id="btn-demo-init" type="button" onclick="initDemoRepo()" class="px-4 py-2.5 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shadow-sm transition-all active:scale-[0.98] shrink-0">
-        Initialize Repository (init)
-      </button>
+      <span id="demo-session-badge" class="text-[11px] font-mono text-bl-muted shrink-0">
+        Isolated Sandbox
+      </span>
     </div>
 
-    <!-- Explicit Merge Conflict Resolution Card (shown only when conflict exists) -->
+    <!-- Feedback Banner -->
+    <div id="status-banner" class="hidden">
+      <div id="status-banner-inner" class="px-4 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between gap-3 border">
+        <span id="status-banner-text"></span>
+        <button type="button" onclick="hideBanner()" class="opacity-70 hover:opacity-100 font-bold">&times;</button>
+      </div>
+    </div>
+
+    <!-- Explicit Merge Conflict Banner (visible only when a conflict occurs) -->
     <div id="conflict-resolution-card" class="hidden bg-white rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-card space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-rose-100">
         <div>
@@ -186,7 +283,7 @@
             Conflicting changes found — choose how to resolve each file
           </h3>
           <p class="text-xs text-bl-muted mt-0.5">
-            BranchLite safely paused the merge instead of overwriting your changes. Inspect the conflict markers below, pick a resolution or edit the file manually, then complete the merge commit.
+            BranchLite safely paused the merge instead of overwriting anyone's work. Pick Current, Incoming, or edit the conflict markers manually in the editor.
           </p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -198,215 +295,237 @@
           </button>
         </div>
       </div>
-
       <div id="conflict-files-list" class="space-y-3"></div>
     </div>
 
-    <!-- 3-Region Workspace Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Simplified 2-Column Responsive Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-      <!-- LEFT SIDEBAR: File Explorer -->
-      <aside id="tour-target-files" class="lg:col-span-3 bg-white rounded-2xl border border-bl-border shadow-card overflow-hidden flex flex-col">
-        <div class="p-3.5 border-b border-bl-border bg-bl-bg/70 flex items-center justify-between">
-          <div>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-bl-ink">Repository Files</h3>
-            <p class="text-[11px] text-bl-muted" id="files-count-label">0 files</p>
-          </div>
-          <button id="btn-toggle-add-file" type="button" onclick="toggleNewFileForm()" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-bl-tint hover:bg-bl-border/60 text-bl-primary border border-bl-border transition-colors">
-            + New File
-          </button>
-        </div>
-
-        <!-- Inline Add File Form -->
-        <div id="new-file-form" class="hidden p-3 border-b border-bl-border bg-bl-tint/40 space-y-2">
-          <input id="input-new-filename" type="text" placeholder="e.g. helper.cpp" class="w-full text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5 focus:outline-none focus:border-bl-primary" />
-          <div class="flex justify-end gap-1.5">
-            <button type="button" onclick="toggleNewFileForm()" class="px-2.5 py-1 text-[11px] font-medium text-bl-muted hover:text-bl-ink">Cancel</button>
-            <button type="button" onclick="createNewDemoFile()" class="px-3 py-1 text-[11px] font-semibold rounded-lg bg-bl-primary text-white hover:bg-bl-primaryHover">Create</button>
-          </div>
-        </div>
-
-        <ul id="demo-file-list" class="p-2.5 space-y-1 max-h-[380px] overflow-y-auto text-xs">
-          <!-- Populated dynamically -->
-        </ul>
-
-        <!-- Quick Legend -->
-        <div class="p-3 border-t border-bl-border bg-slate-50/70 text-[10px] text-bl-muted flex flex-wrap gap-2">
-          <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Staged</span>
-          <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">Modified</span>
-          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">Untracked</span>
-          <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">Conflict</span>
-        </div>
-      </aside>
-
-      <!-- CENTER COLUMN: File Editor + Staging/Commit + Branch/Merge -->
-      <section class="lg:col-span-5 space-y-4">
-
-        <!-- File Editor Card -->
-        <div id="tour-target-editor" class="bg-white rounded-2xl border border-bl-border shadow-card overflow-hidden flex flex-col">
-          <div class="p-3.5 border-b border-bl-border bg-bl-bg/70 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="font-mono text-xs font-bold text-bl-ink truncate" id="editor-filename">Select a file</span>
-              <span id="editor-dirty-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">Unsaved</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="quickDiffCurrentFile()" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white hover:bg-bl-tint text-bl-ink border border-bl-border transition-colors">
-                View Diff
-              </button>
-              <button id="btn-save-file" type="button" onclick="saveCurrentDemoFile()" class="px-3 py-1 text-[11px] font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white shadow-xs transition-colors">
-                Save Changes
-              </button>
-            </div>
-          </div>
-          <textarea id="demo-code-editor" rows="11" spellcheck="false" class="w-full font-mono text-xs leading-relaxed p-3.5 text-bl-ink bg-white border-0 focus:ring-0 resize-y outline-none" placeholder="Select a file from the left sidebar to view and edit its contents..."></textarea>
-        </div>
-
-        <!-- Staging & Commit Card -->
-        <div id="tour-target-staging" class="bg-white rounded-2xl border border-bl-border shadow-card p-4 space-y-3.5">
-          <div class="flex items-center justify-between">
+      <!-- LEFT COLUMN: Sample Files & Code Editor -->
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-bl-border shadow-card overflow-hidden flex flex-col">
+        <!-- File Selector Header -->
+        <div class="p-3.5 border-b border-bl-border bg-bl-bg/70 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-bl-ink">Changes &amp; Staging Area</h3>
-              <p class="text-[11px] text-bl-muted">Stage modified files into <code class="font-mono text-bl-primary">.branchlite/index</code> before committing.</p>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-bl-ink">Sample Project Files</h3>
+              <p class="text-[11px] text-bl-muted" id="files-count-label">5 files</p>
             </div>
-            <button id="btn-stage-all" type="button" onclick="stageDemoFile('.')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-bl-tint hover:bg-bl-border/60 text-bl-primary border border-bl-border transition-colors">
-              Stage All (.)
+            <button id="btn-toggle-add-file" type="button" onclick="toggleNewFileForm()" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white hover:bg-bl-tint text-bl-primary border border-bl-border transition-colors">
+              + New File
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <!-- Unstaged / Working -->
-            <div class="bg-bl-bg/70 rounded-xl border border-bl-border p-2.5 space-y-1.5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-bl-muted">Working Changes</div>
-              <div id="unstaged-list" class="space-y-1 max-h-28 overflow-y-auto text-xs"></div>
-            </div>
-
-            <!-- Staged -->
-            <div class="bg-emerald-50/40 rounded-xl border border-emerald-200 p-2.5 space-y-1.5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 flex items-center justify-between">
-                <span>Staged Ready</span>
-                <span id="staged-count" class="font-mono">0</span>
-              </div>
-              <div id="staged-list" class="space-y-1 max-h-28 overflow-y-auto text-xs"></div>
+          <!-- Inline New File Form -->
+          <div id="new-file-form" class="hidden p-2.5 rounded-xl border border-bl-border bg-white space-y-2">
+            <input id="input-new-filename" type="text" placeholder="e.g. helper.cpp" class="w-full text-xs font-mono rounded-lg border border-bl-border bg-bl-bg/50 px-2.5 py-1.5 focus:outline-none focus:border-bl-primary" />
+            <div class="flex justify-end gap-1.5">
+              <button type="button" onclick="toggleNewFileForm()" class="px-2.5 py-1 text-[11px] font-medium text-bl-muted hover:text-bl-ink">Cancel</button>
+              <button type="button" onclick="createNewDemoFile()" class="px-3 py-1 text-[11px] font-semibold rounded-lg bg-bl-primary text-white hover:bg-bl-primaryHover">Create</button>
             </div>
           </div>
 
-          <!-- Commit Box -->
-          <div id="tour-target-commit" class="pt-2 border-t border-bl-border space-y-2">
-            <label for="input-demo-commit-msg" class="block text-[11px] font-bold text-bl-ink">
-              Commit Staged Snapshot <span class="font-normal text-bl-muted">(branchlite commit -m)</span>
+          <!-- File Pills -->
+          <div id="demo-file-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Editor Toolbar -->
+        <div class="px-4 py-2.5 border-b border-bl-border flex flex-wrap items-center justify-between gap-2 bg-white">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-mono text-xs font-bold text-bl-ink truncate" id="editor-filename">README.md</span>
+            <span id="editor-dirty-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">Unsaved</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="quickDiffCurrentFile()" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-bl-bg hover:bg-bl-tint text-bl-ink border border-bl-border transition-colors">
+              View Diff
+            </button>
+            <button id="btn-save-file" type="button" onclick="saveCurrentDemoFile()" class="px-3 py-1 text-[11px] font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white shadow-xs transition-colors">
+              Save Changes
+            </button>
+          </div>
+        </div>
+
+        <!-- Code Textarea -->
+        <textarea id="demo-code-editor" rows="15" spellcheck="false" class="w-full font-mono text-xs leading-relaxed p-4 text-bl-ink bg-white border-0 focus:ring-0 resize-y outline-none" placeholder="Select a file above to read or edit its contents..."></textarea>
+      </div>
+
+      <!-- RIGHT COLUMN: 3 Simple Tabs -->
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-bl-border shadow-card overflow-hidden flex flex-col">
+        <!-- Tab Bar -->
+        <div class="p-2.5 border-b border-bl-border bg-bl-bg/70 flex flex-wrap gap-1.5">
+          <button id="practice-tab-btn-commit" type="button" onclick="switchPracticeTab('commit')" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-white text-bl-primary shadow-2xs border border-bl-border">
+            1. Save &amp; Commit
+          </button>
+          <button id="practice-tab-btn-branches" type="button" onclick="switchPracticeTab('branches')" class="px-3.5 py-2 text-xs font-semibold rounded-xl text-bl-muted hover:text-bl-ink">
+            2. Branches &amp; Merge
+          </button>
+          <button id="practice-tab-btn-history" type="button" onclick="switchPracticeTab('history')" class="px-3.5 py-2 text-xs font-semibold rounded-xl text-bl-muted hover:text-bl-ink">
+            3. History &amp; Graph
+          </button>
+        </div>
+
+        <!-- TAB 1: SAVE & COMMIT -->
+        <div id="practice-pane-commit" class="p-4 sm:p-5 space-y-4">
+          <!-- Initialize Repository Card -->
+          <div id="repo-init-card" class="rounded-xl border border-bl-border bg-bl-bg/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span id="repo-init-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-amber-100 text-amber-800">
+                  Uninitialized
+                </span>
+                <h4 id="repo-init-heading" class="text-xs font-bold text-bl-ink">Initialize Repository</h4>
+              </div>
+              <p id="repo-init-help" class="text-[11px] text-bl-muted">
+                Start tracking these 5 sample files by creating <code class="font-mono text-bl-primary">.branchlite/</code>.
+              </p>
+            </div>
+            <button id="btn-demo-init" type="button" onclick="initDemoRepo()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shadow-xs shrink-0">
+              Initialize Repository
+            </button>
+          </div>
+
+          <!-- Staging Area -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-bold text-bl-ink">Stage Changes</h4>
+                <p class="text-[11px] text-bl-muted">Pick which saved files to include in your next snapshot.</p>
+              </div>
+              <button id="btn-stage-all" type="button" onclick="stageDemoFile('.')" class="px-3 py-1.5 text-[11px] font-semibold rounded-lg bg-bl-tint hover:bg-bl-border/60 text-bl-primary border border-bl-border shrink-0">
+                Stage All (.)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-bl-bg/70 rounded-xl border border-bl-border p-3 space-y-1.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-bl-muted">Working Changes</div>
+                <div id="unstaged-list" class="space-y-1.5 max-h-36 overflow-y-auto text-xs"></div>
+              </div>
+              <div class="bg-emerald-50/40 rounded-xl border border-emerald-200 p-3 space-y-1.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 flex items-center justify-between">
+                  <span>Staged Ready</span>
+                  <span id="staged-count" class="font-mono">0</span>
+                </div>
+                <div id="staged-list" class="space-y-1.5 max-h-36 overflow-y-auto text-xs"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Commit Box + Reset -->
+          <div class="pt-3 border-t border-bl-border space-y-2.5">
+            <label for="input-demo-commit-msg" class="block text-xs font-bold text-bl-ink">
+              Create a Commit <span class="font-normal text-bl-muted">(saves a snapshot of staged files)</span>
             </label>
             <div class="flex flex-col sm:flex-row gap-2">
-              <input id="input-demo-commit-msg" type="text" placeholder="e.g. Add passing score threshold" class="flex-1 text-xs rounded-xl border border-bl-border bg-bl-bg/50 px-3 py-2 focus:outline-none focus:border-bl-primary" onkeydown="if(event.key==='Enter') commitDemoChanges()" />
-              <button id="btn-demo-commit" type="button" onclick="commitDemoChanges()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shadow-sm transition-colors shrink-0">
+              <input id="input-demo-commit-msg" type="text" placeholder="e.g. Update passing score threshold" class="flex-1 text-xs rounded-xl border border-bl-border bg-bl-bg/50 px-3 py-2 focus:outline-none focus:border-bl-primary" onkeydown="if(event.key==='Enter') commitDemoChanges()" />
+              <button id="btn-demo-commit" type="button" onclick="commitDemoChanges()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shadow-xs shrink-0">
                 Commit
               </button>
-              <button id="btn-demo-undo" type="button" onclick="resetLatestCommit()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-bl-ink border border-slate-200 transition-colors shrink-0" title="Undo latest commit pointer (keeps files)">
-                Undo Commit
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[11px] text-bl-muted">Need to undo your last commit while keeping file edits?</span>
+              <button id="btn-demo-undo" type="button" onclick="resetLatestCommit()" class="px-3 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-bl-ink border border-slate-200">
+                Undo Last Commit (reset)
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Branch Management & Merge Card -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <!-- Branch Card -->
-          <div id="tour-target-branches" class="bg-white rounded-2xl border border-bl-border shadow-card p-4 space-y-3">
+        <!-- TAB 2: BRANCHES & MERGE -->
+        <div id="practice-pane-branches" class="hidden p-4 sm:p-5 space-y-5">
+          <!-- Create & Switch Branch -->
+          <div class="space-y-3">
             <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-bl-ink">Branches</h3>
-              <p class="text-[11px] text-bl-muted">Isolate experiments safely.</p>
+              <h4 class="text-xs font-bold text-bl-ink">Create &amp; Switch Branches</h4>
+              <p class="text-[11px] text-bl-muted">Branches let you experiment with new ideas without disturbing <code class="font-mono">main</code>.</p>
             </div>
-            <div class="flex gap-1.5">
-              <input id="input-demo-branch" type="text" placeholder="feature-grading" class="flex-1 min-w-0 text-xs font-mono rounded-lg border border-bl-border bg-bl-bg/50 px-2.5 py-1.5 focus:outline-none focus:border-bl-primary" />
-              <button id="btn-create-branch" type="button" onclick="createDemoBranch()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white shrink-0">
-                Create
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="input-demo-branch" type="text" placeholder="e.g. feature-grading" class="flex-1 text-xs font-mono rounded-xl border border-bl-border bg-bl-bg/50 px-3 py-2 focus:outline-none focus:border-bl-primary" />
+              <button id="btn-create-branch" type="button" onclick="createDemoBranch()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shrink-0">
+                Create Branch
               </button>
             </div>
-            <div class="flex gap-1.5">
-              <select id="select-demo-checkout" class="flex-1 min-w-0 text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5 focus:outline-none focus:border-bl-primary"></select>
-              <button id="btn-checkout-branch" type="button" onclick="checkoutDemoBranch()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-bl-tint hover:bg-bl-border/60 text-bl-primary border border-bl-border shrink-0">
-                Checkout
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="select-demo-checkout" class="flex-1 text-xs font-mono rounded-xl border border-bl-border bg-white px-3 py-2 focus:outline-none focus:border-bl-primary"></select>
+              <button id="btn-checkout-branch" type="button" onclick="checkoutDemoBranch()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-bl-tint hover:bg-bl-border/60 text-bl-primary border border-bl-border shrink-0">
+                Switch Branch (Checkout)
               </button>
             </div>
           </div>
 
-          <!-- Merge Card -->
-          <div id="tour-target-merge" class="bg-white rounded-2xl border border-bl-border shadow-card p-4 space-y-3">
+          <!-- Merge Branch -->
+          <div class="pt-4 border-t border-bl-border space-y-3">
             <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-bl-ink">3-Way Merge</h3>
-              <p class="text-[11px] text-bl-muted">Combine another branch into current HEAD.</p>
+              <h4 class="text-xs font-bold text-bl-ink">Merge Another Branch Into Active Branch</h4>
+              <p class="text-[11px] text-bl-muted">Combines another branch into your current <code class="font-mono">HEAD</code>. Conflicting edits are paused safely for your review.</p>
             </div>
-            <select id="select-demo-merge" class="w-full text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5 focus:outline-none focus:border-bl-primary"></select>
-            <button id="btn-merge-branch" type="button" onclick="mergeDemoBranch()" class="w-full py-2 text-xs font-semibold rounded-xl bg-bl-secondary hover:bg-bl-primary text-white shadow-sm transition-colors">
-              Merge into Active Branch
-            </button>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select id="select-demo-merge" class="flex-1 text-xs font-mono rounded-xl border border-bl-border bg-white px-3 py-2 focus:outline-none focus:border-bl-primary"></select>
+              <button id="btn-merge-branch" type="button" onclick="mergeDemoBranch()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-bl-secondary hover:bg-bl-primary text-white shadow-xs shrink-0">
+                Merge Branch
+              </button>
+            </div>
           </div>
         </div>
-      </section>
 
-      <!-- RIGHT COLUMN: Commit Graph, History Timeline, Diff Viewer -->
-      <section id="tour-target-graph" class="lg:col-span-4 bg-white rounded-2xl border border-bl-border shadow-card overflow-hidden flex flex-col">
-        <!-- Insight Tabs -->
-        <div class="p-2.5 border-b border-bl-border bg-bl-bg/70 flex items-center gap-1.5">
-          <button id="insight-tab-graph" type="button" onclick="switchInsightTab('graph')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-bl-primary shadow-xs border border-bl-border">
-            Commit Graph
-          </button>
-          <button id="insight-tab-history" type="button" onclick="switchInsightTab('history')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-bl-muted hover:text-bl-ink">
-            History
-          </button>
-          <button id="insight-tab-diff" type="button" onclick="switchInsightTab('diff')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-bl-muted hover:text-bl-ink">
-            Diff Viewer
-          </button>
-        </div>
-
-        <!-- Pane 1: Visual Commit Graph -->
-        <div id="insight-pane-graph" class="p-4 space-y-3">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-semibold text-bl-ink">Visual DAG</span>
+        <!-- TAB 3: HISTORY & GRAPH -->
+        <div id="practice-pane-history" class="hidden p-4 sm:p-5 space-y-4">
+          <!-- Sub-switcher inside History & Graph -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="insight-tab-graph" type="button" onclick="switchInsightTab('graph')" class="px-3 py-1 text-xs font-semibold rounded-lg bg-bl-tint text-bl-primary border border-bl-border">
+                Commit Graph
+              </button>
+              <button id="insight-tab-history" type="button" onclick="switchInsightTab('history')" class="px-3 py-1 text-xs font-semibold rounded-lg text-bl-muted hover:text-bl-ink">
+                Timeline
+              </button>
+              <button id="insight-tab-diff" type="button" onclick="switchInsightTab('diff')" class="px-3 py-1 text-xs font-semibold rounded-lg text-bl-muted hover:text-bl-ink">
+                Diff Viewer
+              </button>
+            </div>
             <span id="graph-commit-count" class="font-mono text-[11px] text-bl-muted">0 commits</span>
           </div>
-          <div id="demo-graph-container" class="bg-bl-bg rounded-xl border border-bl-border p-3 min-h-[300px] max-h-[420px] overflow-auto flex items-center justify-center">
-            <p class="text-xs text-bl-muted text-center">Initialize your repository and create commits to see the live commit graph.</p>
-          </div>
-          <div id="selected-commit-card" class="hidden bg-bl-tint/50 rounded-xl border border-bl-border p-3 text-xs space-y-1"></div>
-        </div>
 
-        <!-- Pane 2: Commit History Timeline -->
-        <div id="insight-pane-history" class="hidden p-4 space-y-3 max-h-[500px] overflow-y-auto">
-          <div id="demo-history-list" class="space-y-2.5 text-xs">
-            <p class="text-bl-muted text-center py-8">No commits recorded yet.</p>
+          <!-- Commit Graph -->
+          <div id="insight-pane-graph" class="space-y-3">
+            <div id="demo-graph-container" class="bg-bl-bg rounded-xl border border-bl-border p-3 min-h-[250px] max-h-[340px] overflow-auto flex items-center justify-center">
+              <p class="text-xs text-bl-muted text-center">Initialize your repository and create commits to visualize the graph.</p>
+            </div>
+            <div id="selected-commit-card" class="hidden bg-bl-tint/50 rounded-xl border border-bl-border p-3 text-xs space-y-1"></div>
+          </div>
+
+          <!-- Commit History Timeline -->
+          <div id="insight-pane-history" class="hidden space-y-2 max-h-[360px] overflow-y-auto">
+            <div id="demo-history-list" class="space-y-2 text-xs">
+              <p class="text-bl-muted text-center py-8">No commits recorded yet.</p>
+            </div>
+          </div>
+
+          <!-- Diff Viewer -->
+          <div id="insight-pane-diff" class="hidden space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="demo-diff-a" class="text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5"></select>
+              <select id="demo-diff-b" class="text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5"></select>
+            </div>
+            <button type="button" onclick="runDemoDiff()" class="w-full py-1.5 text-xs font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white">
+              Compare Revisions
+            </button>
+            <div id="demo-diff-output" class="space-y-2 max-h-[280px] overflow-y-auto text-xs">
+              <p class="text-bl-muted text-center py-6">Select two revisions and click Compare Revisions.</p>
+            </div>
           </div>
         </div>
-
-        <!-- Pane 3: Diff Viewer -->
-        <div id="insight-pane-diff" class="hidden p-4 space-y-3">
-          <div class="bg-bl-tint/40 rounded-xl border border-bl-border p-2.5 text-[11px] text-bl-muted">
-            <strong class="text-bl-ink">What is a diff?</strong> It shows exact line additions (<span class="text-emerald-700 font-semibold">+</span>) and deletions (<span class="text-rose-700 font-semibold">-</span>) between two snapshots.
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <select id="demo-diff-a" class="text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5"></select>
-            <select id="demo-diff-b" class="text-xs font-mono rounded-lg border border-bl-border bg-white px-2.5 py-1.5"></select>
-          </div>
-          <button type="button" onclick="runDemoDiff()" class="w-full py-1.5 text-xs font-semibold rounded-lg bg-bl-primary hover:bg-bl-primaryHover text-white">
-            Compare Revisions
-          </button>
-          <div id="demo-diff-output" class="space-y-2.5 max-h-[340px] overflow-y-auto text-xs">
-            <p class="text-bl-muted text-center py-6">Click Compare Revisions to inspect line changes.</p>
-          </div>
-        </div>
-      </section>
-
+      </div>
     </div>
 
     <!-- C++ Engine Output Strip -->
-    <section class="bg-white rounded-2xl border border-bl-border shadow-card px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+    <div class="bg-white rounded-2xl border border-bl-border shadow-2xs px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
       <div class="flex items-center gap-2 min-w-0">
         <span class="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold bg-[#1E1B2E] text-white shrink-0">C++17 CLI</span>
-        <code id="demo-cli-output" class="font-mono text-bl-muted truncate">Ready — isolated demo session starting...</code>
+        <code id="demo-cli-output" class="font-mono text-bl-muted truncate">Ready — click Initialize Repository to begin.</code>
       </div>
       <span class="text-[11px] font-mono text-bl-muted hidden sm:inline shrink-0">branchlite.exe</span>
-    </section>
-
-  </main>
+    </div>
+  </section>
 
   <!-- ════════════════════════════════════════════════════════════════════ -->
   <!-- RESET DEMO CONFIRMATION MODAL                                       -->
@@ -416,7 +535,7 @@
       <div class="space-y-1">
         <h3 class="text-base font-bold text-bl-ink">Reset Interactive Demo?</h3>
         <p class="text-xs text-bl-muted leading-relaxed">
-          This will clear only your temporary demo session (commits, branches, and edits) and restore the 5 fresh uninitialized sample project files. Real user repositories are never affected.
+          This clears only your temporary demo session (commits, branches, and file edits) and restores the 5 fresh uninitialized sample files. Real user repositories are never affected.
         </p>
       </div>
       <div class="flex justify-end gap-2">
@@ -427,72 +546,32 @@
   </div>
 
   <!-- ════════════════════════════════════════════════════════════════════ -->
-  <!-- INTERACTIVE DEMO JAVASCRIPT CONTROLLER                              -->
+  <!-- DEMO CONTROLLER SCRIPT                                              -->
   <!-- ════════════════════════════════════════════════════════════════════ -->
   <script>
     (function () {
       const STORAGE_KEY = 'bl_demo_session_id';
-      const TOUR_KEY = 'bl_demo_tour_step';
 
+      const CHAPTERS = [
+        { id: 1, start: 0.0, timeLabel: '0:00', title: 'Getting Started & Registration', desc: 'Explore the homepage, sign up for an account, log out, and sign back in.' },
+        { id: 2, start: 73.65, timeLabel: '1:13', title: 'Understanding the Dashboard', desc: 'Tour the Studio navigation bar, three-column workspace, and terminal bar.' },
+        { id: 3, start: 135.98, timeLabel: '2:15', title: 'Repository Management', desc: 'Create isolated repositories in My Repositories and initialize .branchlite.' },
+        { id: 4, start: 185.95, timeLabel: '3:05', title: 'Working with Files', desc: 'Upload files, preview and edit code inline, and stage/unstage changes.' },
+        { id: 5, start: 265.66, timeLabel: '4:25', title: 'Version Control Operations', desc: 'Commit snapshots, branch, checkout, diff changes, merge, and reset.' },
+        { id: 6, start: 376.43, timeLabel: '6:16', title: 'Merge Conflicts & Graph', desc: 'Trigger 3-way merge conflicts in Practice Mode, resolve markers, and view graph.' },
+        { id: 7, start: 428.87, timeLabel: '7:08', title: 'Collaboration & Sharing', desc: 'Send friend requests, share files with permissions, sync, and prevent overwrites.' },
+        { id: 8, start: 533.17, timeLabel: '8:53', title: 'Contributors, Notifications & Profile', desc: 'Inspect contributor commit stats, notifications, and profile totals.' },
+        { id: 9, start: 561.44, timeLabel: '9:21', title: 'Summary & Next Steps', desc: 'Recap the full BranchLite workflow and try the interactive Practice sandbox.' }
+      ];
+
+      let vttCues = [];
+      let hasVideo = false;
+      let activeChapterId = 1;
       let demoSessionId = localStorage.getItem(STORAGE_KEY) || '';
+      let sessionInitializedOnce = false;
       let demoState = null;
       let activeFilename = null;
       let originalLoadedContent = '';
-      let activeInsightTab = 'graph';
-      let currentTourStep = 0;
-
-      const TOUR_STEPS = [
-        {
-          title: '1. Welcome to BranchLite',
-          desc: 'This is your private temporary demo repository powered by the real C++17 BranchLite engine. No account is required, and nothing affects real user repositories.',
-          target: null
-        },
-        {
-          title: '2. Initialize Your Repository',
-          desc: 'Click "Initialize Repository (init)" above. Initialization creates the hidden .branchlite/ directory for objects, commits, branches, and HEAD.',
-          target: 'tour-target-init'
-        },
-        {
-          title: '3. Explore the Sample Files',
-          desc: 'Browse the 5 preloaded C++ starter files (README.md, main.cpp, student.h, student.cpp, notes.txt) in the left sidebar.',
-          target: 'tour-target-files'
-        },
-        {
-          title: '4. Make a Change',
-          desc: 'Edit any file in the editor (for example, change the passing grade in student.cpp or add a note) and click "Save Changes".',
-          target: 'tour-target-editor'
-        },
-        {
-          title: '5. Stage Your Changes',
-          desc: 'Staging prepares selected changes in .branchlite/index before recording a snapshot. Click "+ Stage" next to a file or "Stage All (.)".',
-          target: 'tour-target-staging'
-        },
-        {
-          title: '6. Create Your First Commit',
-          desc: 'A commit captures an immutable snapshot of your staged files. Enter a clear commit message and click "Commit".',
-          target: 'tour-target-commit'
-        },
-        {
-          title: '7. Create a New Branch',
-          desc: 'Branches let you develop features independently without disturbing main. Create a branch like "feature-grading".',
-          target: 'tour-target-branches'
-        },
-        {
-          title: '8. Switch Between Branches',
-          desc: 'Select your new branch and click "Checkout", then edit a file, stage it, and commit on that branch.',
-          target: 'tour-target-branches'
-        },
-        {
-          title: '9. Merge Your Changes',
-          desc: 'Switch back to "main" and merge your feature branch. If both branches edited the same file differently, BranchLite highlights conflict markers for explicit resolution!',
-          target: 'tour-target-merge'
-        },
-        {
-          title: '10. Explore the Commit Graph',
-          desc: 'Inspect the live SVG commit graph, commit history timeline, and line-by-line Diff Viewer in the right panel.',
-          target: 'tour-target-graph'
-        }
-      ];
 
       function escHtml(s) {
         const d = document.createElement('div');
@@ -500,6 +579,242 @@
         return d.innerHTML;
       }
 
+      function formatClock(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+
+      // ─── VTT CAPTION PARSER ─────────────────────────────────
+      function parseVttTimestamp(ts) {
+        const parts = ts.trim().split(':');
+        if (parts.length === 3) {
+          return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
+        }
+        if (parts.length === 2) {
+          return Number(parts[0]) * 60 + Number(parts[1]);
+        }
+        return 0;
+      }
+
+      function parseVtt(text) {
+        const cues = [];
+        const blocks = text.replace(/\r\n/g, '\n').split(/\n\n+/);
+        blocks.forEach(block => {
+          const lines = block.trim().split('\n');
+          const timeIdx = lines.findIndex(l => l.includes('-->'));
+          if (timeIdx !== -1) {
+            const [startStr, endStr] = lines[timeIdx].split('-->');
+            const cueText = lines.slice(timeIdx + 1).join(' ').trim();
+            if (cueText) {
+              cues.push({
+                start: parseVttTimestamp(startStr),
+                end: parseVttTimestamp(endStr),
+                text: cueText
+              });
+            }
+          }
+        });
+        return cues;
+      }
+
+      function updateCaptionAtTime(seconds) {
+        const cue = vttCues.find(c => seconds >= c.start && seconds < c.end) ||
+                    vttCues.find(c => seconds <= c.start);
+        document.getElementById('live-caption-time').textContent = formatClock(seconds);
+        if (cue) {
+          document.getElementById('live-caption-text').textContent = cue.text;
+        }
+        // Highlight matching chapter
+        let matched = CHAPTERS[0];
+        for (const ch of CHAPTERS) {
+          if (seconds >= ch.start) matched = ch;
+        }
+        if (matched && matched.id !== activeChapterId) {
+          activeChapterId = matched.id;
+          renderChapters();
+        }
+      }
+
+      function renderChapters() {
+        const grid = document.getElementById('video-chapters-grid');
+        grid.innerHTML = '';
+        CHAPTERS.forEach(ch => {
+          const isActive = ch.id === activeChapterId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-left p-4 rounded-2xl border transition-all flex items-start gap-3 ' +
+            (isActive
+              ? 'bg-white border-bl-primary shadow-card ring-1 ring-bl-primary/20'
+              : 'bg-white border-bl-border hover:border-bl-accent hover:shadow-card-hover');
+          btn.innerHTML = `
+            <span class="px-2 py-1 rounded-lg text-xs font-mono font-bold shrink-0 ${isActive ? 'bg-bl-primary text-white' : 'bg-bl-tint text-bl-primary'}">
+              ${escHtml(ch.timeLabel)}
+            </span>
+            <div class="min-w-0 space-y-0.5">
+              <div class="text-sm font-bold text-bl-ink">${ch.id}. ${escHtml(ch.title)}</div>
+              <p class="text-xs text-bl-muted leading-relaxed">${escHtml(ch.desc)}</p>
+            </div>
+          `;
+          btn.onclick = () => jumpToChapter(ch);
+          grid.appendChild(btn);
+        });
+      }
+
+      function jumpToChapter(ch) {
+        activeChapterId = ch.id;
+        renderChapters();
+        updateCaptionAtTime(ch.start);
+        if (hasVideo) {
+          const video = document.getElementById('demo-tutorial-video');
+          if (video) {
+            video.currentTime = ch.start;
+            video.play().catch(() => {});
+          }
+        }
+      }
+
+      async function initTutorialMedia() {
+        renderChapters();
+        try {
+          const r = await fetch('/api/demo/media_status');
+          const info = await r.json();
+          if (info.captions_url) {
+            const cr = await fetch(info.captions_url);
+            if (cr.ok) {
+              vttCues = parseVtt(await cr.text());
+              updateCaptionAtTime(0);
+            }
+          }
+          const pill = document.getElementById('video-status-pill');
+          if (info.has_video && info.video_url) {
+            hasVideo = true;
+            pill.textContent = 'Tutorial Video Ready';
+            pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+
+            document.getElementById('video-pending-placeholder').classList.add('hidden');
+            document.getElementById('video-player-container').classList.remove('hidden');
+            document.getElementById('video-quick-controls').classList.remove('hidden');
+
+            const video = document.getElementById('demo-tutorial-video');
+            video.innerHTML = '';
+            const src = document.createElement('source');
+            src.src = info.video_url;
+            src.type = info.video_url.endsWith('.webm') ? 'video/webm' : 'video/mp4';
+            video.appendChild(src);
+
+            if (info.captions_url) {
+              const track = document.createElement('track');
+              track.kind = 'captions';
+              track.label = 'English';
+              track.srclang = 'en';
+              track.src = info.captions_url;
+              track.default = true;
+              video.appendChild(track);
+            }
+
+            video.load();
+            const syncControlsUI = () => {
+              const playLbl = document.getElementById('playpause-label');
+              const muteLbl = document.getElementById('mute-label');
+              const volInput = document.getElementById('input-video-volume');
+              const durEl = document.getElementById('video-duration-readout');
+              if (playLbl) playLbl.textContent = video.paused ? 'Play' : 'Pause';
+              if (muteLbl) muteLbl.textContent = (video.muted || video.volume === 0) ? 'Unmute' : 'Mute';
+              if (volInput) volInput.value = video.muted ? '0' : String(video.volume);
+              if (durEl) {
+                const total = Number.isFinite(video.duration) ? formatClock(video.duration) : '09:45';
+                durEl.textContent = `${formatClock(video.currentTime)} / ${total}`;
+              }
+            };
+            video.addEventListener('timeupdate', () => {
+              updateCaptionAtTime(video.currentTime);
+              syncControlsUI();
+            });
+            video.addEventListener('play', syncControlsUI);
+            video.addEventListener('pause', syncControlsUI);
+            video.addEventListener('volumechange', syncControlsUI);
+            video.addEventListener('loadedmetadata', () => {
+              syncControlsUI();
+              if (video.textTracks && video.textTracks.length > 0) {
+                video.textTracks[0].mode = 'showing';
+              }
+            });
+          } else {
+            hasVideo = false;
+            pill.textContent = 'Recording Pending';
+            pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-amber-50 text-amber-800 border border-amber-200';
+          }
+        } catch (e) {
+          // Keep clean fallback
+        }
+      }
+
+      let captionsVisible = true;
+      window.toggleVideoPlay = function () {
+        const video = document.getElementById('demo-tutorial-video');
+        if (!video) return;
+        if (video.paused) video.play().catch(() => {});
+        else video.pause();
+      };
+      window.toggleVideoMute = function () {
+        const video = document.getElementById('demo-tutorial-video');
+        if (!video) return;
+        video.muted = !video.muted;
+      };
+      window.setVideoVolume = function (val) {
+        const video = document.getElementById('demo-tutorial-video');
+        if (!video) return;
+        const v = Math.max(0, Math.min(1, Number(val)));
+        video.volume = v;
+        if (v > 0 && video.muted) video.muted = false;
+      };
+      window.toggleVideoCaptions = function () {
+        const video = document.getElementById('demo-tutorial-video');
+        const btn = document.getElementById('btn-video-cc');
+        captionsVisible = !captionsVisible;
+        if (video && video.textTracks && video.textTracks.length > 0) {
+          video.textTracks[0].mode = captionsVisible ? 'showing' : 'hidden';
+        }
+        if (btn) btn.querySelector('span').textContent = captionsVisible ? 'CC: On' : 'CC: Off';
+      };
+      window.requestVideoFullscreen = function () {
+        const video = document.getElementById('demo-tutorial-video');
+        if (!video) return;
+        if (video.requestFullscreen) video.requestFullscreen().catch(() => {});
+      };
+
+      // ─── VIEW SWITCHING (TUTORIAL <-> PRACTICE) ─────────────
+      window.startPracticing = async function () {
+        document.getElementById('demo-landing-view').classList.add('hidden');
+        document.getElementById('demo-practice-view').classList.remove('hidden');
+        document.getElementById('practice-header-controls').classList.remove('hidden');
+        document.getElementById('practice-header-controls').classList.add('flex');
+        document.getElementById('header-start-practicing-btn').classList.add('hidden');
+        document.getElementById('header-mode-label').textContent = 'Practice Mode';
+
+        const video = document.getElementById('demo-tutorial-video');
+        if (video && !video.paused) video.pause();
+
+        if (!sessionInitializedOnce) {
+          sessionInitializedOnce = true;
+          await ensureSession();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      window.showTutorialView = function () {
+        document.getElementById('demo-practice-view').classList.add('hidden');
+        document.getElementById('demo-landing-view').classList.remove('hidden');
+        document.getElementById('practice-header-controls').classList.add('hidden');
+        document.getElementById('practice-header-controls').classList.remove('flex');
+        document.getElementById('header-start-practicing-btn').classList.remove('hidden');
+        document.getElementById('header-mode-label').textContent = 'Interactive Demo';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      // ─── PRACTICE MODE API & STATE ──────────────────────────
       function showBanner(msg, kind = 'info') {
         const wrap = document.getElementById('status-banner');
         const inner = document.getElementById('status-banner-inner');
@@ -554,7 +869,7 @@
           await openInitialFile();
           setCliOutput('Created isolated demo session ' + demoSessionId.slice(0, 12) + '... (5 sample files preloaded)');
         } else {
-          showBanner('Unable to initialize demo session. Please refresh.', 'error');
+          showBanner('Unable to create demo session. Please refresh.', 'error');
         }
       }
 
@@ -566,19 +881,33 @@
         }
       }
 
+      function updateNextStepHint(st) {
+        const hint = document.getElementById('practice-next-step-hint');
+        if (!st.initialized) {
+          hint.textContent = '1. Click Initialize Repository in "Save & Commit" to start tracking the 5 sample files.';
+        } else if (st.mergeState && st.mergeState.in_progress) {
+          hint.textContent = 'Conflict paused! Choose Current, Incoming, or edit markers manually, then click Complete Merge Commit.';
+        } else if ((st.stagedFiles || []).length > 0) {
+          hint.textContent = 'Files are staged! Enter a commit message and click Commit to record your snapshot.';
+        } else if ((st.commits || []).length === 0) {
+          hint.textContent = '2. Edit a file (or click Stage All) to prepare your first commit.';
+        } else if ((st.branches || []).length < 2) {
+          hint.textContent = 'Great! Open "2. Branches & Merge" to create a new branch and try parallel work.';
+        } else {
+          hint.textContent = 'Explore switching branches, merging, inspecting diffs, or viewing the Commit Graph in tab 3.';
+        }
+      }
+
       function renderDemoState(st) {
         if (!st) return;
         demoState = st;
 
-        // Session badge
         const sBadge = document.getElementById('demo-session-badge');
         if (sBadge && st.session_id) sBadge.textContent = 'Session: ' + st.session_id.slice(0, 12);
 
-        // Branch pill & init card
         const branchLabel = document.getElementById('branch-label');
         const branchDot = document.getElementById('branch-dot');
         const branchPill = document.getElementById('active-branch-pill');
-        const initCard = document.getElementById('tour-target-init');
         const initBadge = document.getElementById('repo-init-badge');
         const initHeading = document.getElementById('repo-init-heading');
         const initHelp = document.getElementById('repo-init-help');
@@ -589,25 +918,26 @@
           branchDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
           branchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
           initBadge.textContent = 'Initialized';
-          initBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200';
-          initHeading.textContent = 'Repository Initialized (.branchlite active)';
-          initHelp.textContent = 'Version control tracking is active in this isolated demo repository.';
+          initBadge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-emerald-100 text-emerald-800';
+          initHeading.textContent = 'Repository Active (.branchlite)';
+          initHelp.textContent = 'Tracking is active inside your isolated sandbox.';
           initBtn.disabled = true;
           initBtn.textContent = 'Initialized';
-          initBtn.className = 'px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-bl-muted border border-slate-200 cursor-default shrink-0';
+          initBtn.className = 'px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-bl-muted border border-slate-200 cursor-default shrink-0';
         } else {
           branchLabel.textContent = 'Not Initialized';
           branchDot.className = 'w-2 h-2 rounded-full bg-amber-500';
           branchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200';
           initBadge.textContent = 'Uninitialized';
-          initBadge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200';
-          initHeading.textContent = 'Initialize Your Demo Repository';
-          initHelp.innerHTML = '5 sample project files are preloaded, but BranchLite is not tracking them yet. Initializing creates <code class="font-mono text-bl-primary">.branchlite/</code> (objects, commits, branches, and HEAD).';
+          initBadge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-amber-100 text-amber-800';
+          initHeading.textContent = 'Initialize Repository';
+          initHelp.innerHTML = 'Start tracking these 5 sample files by creating <code class="font-mono text-bl-primary">.branchlite/</code>.';
           initBtn.disabled = false;
-          initBtn.textContent = 'Initialize Repository (init)';
-          initBtn.className = 'px-4 py-2.5 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shadow-sm transition-all active:scale-[0.98] shrink-0';
+          initBtn.textContent = 'Initialize Repository';
+          initBtn.className = 'px-4 py-2 text-xs font-semibold rounded-xl bg-bl-primary hover:bg-bl-primaryHover text-white shadow-xs shrink-0';
         }
 
+        updateNextStepHint(st);
         renderFileExplorer(st);
         renderStagingLists(st);
         renderBranchControls(st);
@@ -623,53 +953,44 @@
         document.getElementById('files-count-label').textContent = files.length + (files.length === 1 ? ' file' : ' files');
 
         if (files.length === 0) {
-          list.innerHTML = '<li class="text-center py-6 text-bl-muted">No files in workspace.</li>';
+          list.innerHTML = '<span class="text-xs text-bl-muted">No files in workspace.</span>';
           return;
         }
 
-        const pillStyles = {
-          staged: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-          modified: 'bg-amber-50 text-amber-700 border-amber-200',
-          untracked: 'bg-slate-100 text-slate-600 border-slate-200',
-          clean: 'bg-bl-tint text-bl-primary border-bl-border',
-          conflicted: 'bg-rose-50 text-rose-700 border-rose-200'
+        const dotStyles = {
+          staged: 'bg-emerald-500',
+          modified: 'bg-amber-500',
+          untracked: 'bg-slate-400',
+          clean: 'bg-bl-primary',
+          conflicted: 'bg-rose-500'
         };
 
         list.innerHTML = '';
         files.forEach(fname => {
           const fst = (st.fileStates && st.fileStates[fname]) || { status: 'untracked' };
           const isSelected = fname === activeFilename;
-          const li = document.createElement('li');
-          li.className = 'flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl cursor-pointer transition-colors ' +
-            (isSelected ? 'bg-bl-tint border border-bl-border font-semibold text-bl-primary' : 'hover:bg-slate-50 text-bl-ink border border-transparent');
+          const wrap = document.createElement('div');
+          wrap.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs cursor-pointer border transition-colors ' +
+            (isSelected ? 'bg-bl-primary text-white border-bl-primary font-semibold' : 'bg-white text-bl-ink border-bl-border hover:bg-bl-tint');
 
-          const left = document.createElement('div');
-          left.className = 'flex items-center gap-2 min-w-0 flex-1';
-          left.onclick = () => window.openDemoFile(fname);
-          left.innerHTML = `<span class="font-mono truncate">${escHtml(fname)}</span>`;
-
-          const right = document.createElement('div');
-          right.className = 'flex items-center gap-1.5 shrink-0';
-
-          const badge = document.createElement('span');
-          badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-medium border ' + (pillStyles[fst.status] || pillStyles.untracked);
-          badge.textContent = fst.status;
-          right.appendChild(badge);
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'font-mono flex items-center gap-1.5';
+          nameSpan.onclick = () => window.openDemoFile(fname);
+          nameSpan.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : (dotStyles[fst.status] || dotStyles.untracked)}"></span>${escHtml(fname)}`;
 
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.title = 'Delete ' + fname;
-          delBtn.className = 'text-slate-400 hover:text-rose-600 px-1 font-bold';
+          delBtn.className = isSelected ? 'text-white/75 hover:text-white ml-1 font-bold' : 'text-slate-400 hover:text-rose-600 ml-1 font-bold';
           delBtn.textContent = '×';
           delBtn.onclick = (e) => {
             e.stopPropagation();
             deleteDemoFile(fname);
           };
-          right.appendChild(delBtn);
 
-          li.appendChild(left);
-          li.appendChild(right);
-          list.appendChild(li);
+          wrap.appendChild(nameSpan);
+          wrap.appendChild(delBtn);
+          list.appendChild(wrap);
         });
       }
 
@@ -686,13 +1007,13 @@
         });
 
         if (candidates.length === 0) {
-          unstagedEl.innerHTML = '<p class="text-[11px] text-bl-muted py-2">No unstaged modifications.</p>';
+          unstagedEl.innerHTML = '<p class="text-[11px] text-bl-muted py-1">No unstaged modifications.</p>';
         } else {
           unstagedEl.innerHTML = '';
           candidates.forEach(fname => {
             const fst = (st.fileStates && st.fileStates[fname]) || { status: 'untracked' };
             const row = document.createElement('div');
-            row.className = 'flex items-center justify-between gap-2 bg-white px-2 py-1.5 rounded-lg border border-bl-border';
+            row.className = 'flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-bl-border';
             row.innerHTML = `<span class="font-mono truncate text-bl-ink">${escHtml(fname)} <span class="text-[10px] text-bl-muted">(${escHtml(fst.status)})</span></span>`;
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -705,12 +1026,12 @@
         }
 
         if (staged.length === 0) {
-          stagedEl.innerHTML = '<p class="text-[11px] text-emerald-700/70 py-2">Staging index is empty.</p>';
+          stagedEl.innerHTML = '<p class="text-[11px] text-emerald-700/70 py-1">Staging index is empty.</p>';
         } else {
           stagedEl.innerHTML = '';
           staged.forEach(item => {
             const row = document.createElement('div');
-            row.className = 'flex items-center justify-between gap-2 bg-white px-2 py-1.5 rounded-lg border border-emerald-200';
+            row.className = 'flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200';
             row.innerHTML = `<span class="font-mono truncate text-emerald-900">${escHtml(item.file)}</span>`;
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -731,7 +1052,7 @@
 
         const branches = st.branches || [];
         if (branches.length === 0) {
-          selCheckout.innerHTML = '<option value="">No branches yet</option>';
+          selCheckout.innerHTML = '<option value="">Initialize repository first</option>';
           selMerge.innerHTML = '<option value="">No other branches</option>';
           return;
         }
@@ -806,7 +1127,7 @@
           box.querySelector('.btn-res-incoming').onclick = () => resolveConflict(c.filename, 'incoming');
           box.querySelector('.btn-res-edit').onclick = async () => {
             await window.openDemoFile(c.filename);
-            showBanner(`Edit '${c.filename}' to remove conflict markers (<<<<<<< / ======= / >>>>>>>), click Save Changes, then click Resolve From Editor or Stage.`, 'info');
+            showBanner(`Edit '${c.filename}' to remove conflict markers (<<<<<<< / ======= / >>>>>>>), then click Mark Editor Content Resolved.`, 'info');
           };
 
           if (!c.resolved) {
@@ -828,15 +1149,14 @@
         document.getElementById('graph-commit-count').textContent = commits.length + (commits.length === 1 ? ' commit' : ' commits');
 
         if (!st.initialized) {
-          container.innerHTML = '<p class="text-xs text-bl-muted text-center">Repository not initialized yet. Click <strong>Initialize Repository</strong> above to begin.</p>';
+          container.innerHTML = '<p class="text-xs text-bl-muted text-center">Repository not initialized yet. Initialize it in tab 1 first.</p>';
           return;
         }
         if (commits.length === 0) {
-          container.innerHTML = '<p class="text-xs text-bl-muted text-center">Initialized! Stage your files and create your first commit to render the DAG.</p>';
+          container.innerHTML = '<p class="text-xs text-bl-muted text-center">Initialized! Stage files and create your first commit to see the graph.</p>';
           return;
         }
 
-        // Map branch tips
         const branchTips = {};
         (st.branches || []).forEach(b => {
           if (b.tip) {
@@ -845,7 +1165,6 @@
           }
         });
 
-        // Order commits top-to-bottom (newest at top)
         const nodeIndex = {};
         commits.forEach((c, idx) => { nodeIndex[c.id] = idx; });
 
@@ -860,20 +1179,17 @@
           const cx = 42;
           const cy = 28 + idx * rowH;
 
-          // Edge to primary parent
           if (c.parent && c.parent !== '-' && nodeIndex[c.parent] !== undefined) {
             const py = 28 + nodeIndex[c.parent] * rowH;
             paths += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${py}" stroke="#5B3CC4" stroke-width="2.5" stroke-linecap="round" />`;
           }
-          // Edge to merge parent2
           if (c.parent2 && c.parent2 !== '-' && nodeIndex[c.parent2] !== undefined) {
             const p2y = 28 + nodeIndex[c.parent2] * rowH;
             const ctrlX = cx + 38;
             paths += `<path d="M ${cx} ${cy} C ${ctrlX} ${cy}, ${ctrlX} ${p2y}, ${cx} ${p2y}" stroke="#A78BFA" stroke-width="2.2" fill="none" stroke-dasharray="4 2" />`;
           }
 
-          const isMerge = Boolean(c.parent2);
-          const fill = isMerge ? '#7955DB' : '#5B3CC4';
+          const fill = c.parent2 ? '#7955DB' : '#5B3CC4';
           const shortId = c.id.slice(0, 7);
           const labels = (branchTips[c.id] || []).map(b => b === st.currentBranch ? `* ${b}` : b).join(', ');
 
@@ -962,7 +1278,35 @@
         selB.value = prevB || 'working:';
       }
 
-      // ─── ACTIONS ────────────────────────────────────────────
+      // ─── PRACTICE ACTIONS ───────────────────────────────────
+      window.switchPracticeTab = function (tab) {
+        ['commit', 'branches', 'history'].forEach(t => {
+          const btn = document.getElementById(`practice-tab-btn-${t}`);
+          const pane = document.getElementById(`practice-pane-${t}`);
+          if (t === tab) {
+            btn.className = 'px-3.5 py-2 text-xs font-semibold rounded-xl bg-white text-bl-primary shadow-2xs border border-bl-border';
+            pane.classList.remove('hidden');
+          } else {
+            btn.className = 'px-3.5 py-2 text-xs font-semibold rounded-xl text-bl-muted hover:text-bl-ink';
+            pane.classList.add('hidden');
+          }
+        });
+      };
+
+      window.switchInsightTab = function (tab) {
+        ['graph', 'history', 'diff'].forEach(t => {
+          const btn = document.getElementById(`insight-tab-${t}`);
+          const pane = document.getElementById(`insight-pane-${t}`);
+          if (t === tab) {
+            btn.className = 'px-3 py-1 text-xs font-semibold rounded-lg bg-bl-tint text-bl-primary border border-bl-border';
+            pane.classList.remove('hidden');
+          } else {
+            btn.className = 'px-3 py-1 text-xs font-semibold rounded-lg text-bl-muted hover:text-bl-ink';
+            pane.classList.add('hidden');
+          }
+        });
+      };
+
       window.openDemoFile = async function (filename) {
         const res = await apiCall(`/api/demo/file?session_id=${encodeURIComponent(demoSessionId)}&file=${encodeURIComponent(filename)}`);
         if (!res.ok || !res.data.success) {
@@ -1051,7 +1395,6 @@
           setCliOutput(res.data.stdout || 'Initialized empty BranchLite repository');
         } else {
           showBanner(res.data.stderr || res.data.error || 'Initialization failed.', 'error');
-          setCliOutput(res.data.stderr || res.data.error || 'Init error');
         }
       };
 
@@ -1062,11 +1405,10 @@
         });
         if (res.data.status) renderDemoState(res.data.status);
         if (res.data.success) {
-          showBanner(target === '.' ? 'Staged all workspace files into .branchlite/index.' : `Staged '${target}' into .branchlite/index.`, 'success');
+          showBanner(target === '.' ? 'Staged all workspace files.' : `Staged '${target}'.`, 'success');
           setCliOutput(`$ branchlite add ${target} -> OK`);
         } else {
           showBanner(res.data.stderr || res.data.error || 'Could not stage file.', 'error');
-          setCliOutput(res.data.stderr || res.data.error || 'Stage error');
         }
       };
 
@@ -1088,11 +1430,10 @@
         if (res.data.status) renderDemoState(res.data.status);
         if (res.data.success) {
           msgInput.value = '';
-          showBanner('Commit recorded! Inspect it in the Commit Graph.', 'success');
+          showBanner('Commit recorded! View it in "3. History & Graph".', 'success');
           setCliOutput((res.data.stdout || '').trim() || 'Commit created');
         } else {
           showBanner(res.data.stderr || res.data.error || 'Commit failed.', 'error');
-          setCliOutput((res.data.stderr || res.data.error || 'Commit failed').trim());
         }
       };
 
@@ -1101,7 +1442,7 @@
         const res = await apiCall('/api/demo/reset_commit', 'POST', { session_id: demoSessionId });
         if (res.data.status) renderDemoState(res.data.status);
         if (res.ok && res.data.success) {
-          showBanner('Moved branch pointer back to parent commit (working files preserved).', 'success');
+          showBanner('Moved branch pointer back to parent commit (working files kept).', 'success');
           setCliOutput((res.data.stdout || '').trim() || 'branchlite reset -> OK');
         } else {
           showBanner(res.data.stderr || res.data.error || 'Could not undo commit.', 'error');
@@ -1116,7 +1457,7 @@
         if (res.data.status) renderDemoState(res.data.status);
         if (res.data.success) {
           inp.value = '';
-          showBanner(`Created branch '${name}'. Switch to it with Checkout.`, 'success');
+          showBanner(`Created branch '${name}'. Switch to it using Checkout.`, 'success');
           setCliOutput((res.data.stdout || '').trim() || `Created branch ${name}`);
         } else {
           showBanner(res.data.stderr || res.data.error || 'Could not create branch.', 'error');
@@ -1149,7 +1490,7 @@
 
         if (res.data.conflict) {
           showBanner(res.data.message, 'warning');
-          setCliOutput('CONFLICT: Merge paused — explicit resolution required.');
+          setCliOutput('CONFLICT: Merge paused — resolve conflicts explicitly above.');
           if (activeFilename && res.data.status.workingFiles.includes(activeFilename)) {
             await window.openDemoFile(activeFilename);
           }
@@ -1219,22 +1560,8 @@
         showBanner('Merge aborted and files restored to HEAD.', 'info');
       };
 
-      window.switchInsightTab = function (tab) {
-        activeInsightTab = tab;
-        ['graph', 'history', 'diff'].forEach(t => {
-          const btn = document.getElementById(`insight-tab-${t}`);
-          const pane = document.getElementById(`insight-pane-${t}`);
-          if (t === tab) {
-            btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-bl-primary shadow-xs border border-bl-border';
-            pane.classList.remove('hidden');
-          } else {
-            btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-bl-muted hover:text-bl-ink';
-            pane.classList.add('hidden');
-          }
-        });
-      };
-
       window.quickDiffCurrentFile = function () {
+        window.switchPracticeTab('history');
         window.switchInsightTab('diff');
         window.runDemoDiff(activeFilename);
       };
@@ -1295,72 +1622,15 @@
         if (res.ok && res.data.success) {
           renderDemoState(res.data.status);
           await openInitialFile();
-          showBanner('Demo reset! Your temporary workspace has 5 fresh sample files.', 'success');
+          showBanner('Demo reset! 5 fresh uninitialized sample files restored.', 'success');
           setCliOutput('Demo session reset to clean uninitialized state.');
         } else {
           showBanner(res.data.error || 'Reset failed.', 'error');
         }
       };
 
-      // ─── GUIDED TOUR CONTROLS ───────────────────────────────
-      function clearTourHighlights() {
-        document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
-      }
-
-      function renderTourStep() {
-        const banner = document.getElementById('guided-tour-banner');
-        const step = TOUR_STEPS[currentTourStep];
-        document.getElementById('tour-step-badge').textContent = `Step ${currentTourStep + 1} / ${TOUR_STEPS.length}`;
-        document.getElementById('tour-step-title').textContent = step.title;
-        document.getElementById('tour-step-desc').textContent = step.desc;
-
-        document.getElementById('btn-tour-prev').disabled = currentTourStep === 0;
-        const nextBtn = document.getElementById('btn-tour-next');
-        nextBtn.textContent = currentTourStep === TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
-
-        clearTourHighlights();
-        if (step.target && !banner.classList.contains('hidden')) {
-          const el = document.getElementById(step.target);
-          if (el) el.classList.add('tour-highlight');
-        }
-      }
-
-      window.nextTourStep = function () {
-        if (currentTourStep < TOUR_STEPS.length - 1) {
-          currentTourStep += 1;
-          renderTourStep();
-        } else {
-          window.skipTour();
-        }
-      };
-
-      window.prevTourStep = function () {
-        if (currentTourStep > 0) {
-          currentTourStep -= 1;
-          renderTourStep();
-        }
-      };
-
-      window.skipTour = function () {
-        document.getElementById('guided-tour-banner').classList.add('hidden');
-        clearTourHighlights();
-        localStorage.setItem(TOUR_KEY, 'skipped');
-      };
-
-      window.restartTour = function () {
-        currentTourStep = 0;
-        localStorage.removeItem(TOUR_KEY);
-        document.getElementById('guided-tour-banner').classList.remove('hidden');
-        renderTourStep();
-      };
-
-      // Initialize on page load
-      if (localStorage.getItem(TOUR_KEY) === 'skipped') {
-        document.getElementById('guided-tour-banner').classList.add('hidden');
-      } else {
-        renderTourStep();
-      }
-      ensureSession();
+      // Initialize Landing View on Load (Practice session starts lazily when clicking Start Practicing)
+      initTutorialMedia();
     })();
   </script>
 </body>
