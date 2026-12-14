@@ -156,10 +156,34 @@ def init_db():
     if "storage_path" not in columns:
         conn.execute("ALTER TABLE repositories ADD COLUMN storage_path TEXT")
 
+    # Document-Centric Version Metadata (supports both authenticated repos and guest_default)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS doc_versions (
+        id TEXT PRIMARY KEY,
+        repo_id TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        branch_name TEXT NOT NULL,
+        commit_id TEXT NOT NULL,
+        version_num INTEGER NOT NULL,
+        label TEXT NOT NULL,
+        section_key TEXT DEFAULT '',
+        section_title TEXT DEFAULT '',
+        author_id TEXT DEFAULT '',
+        author_name TEXT NOT NULL DEFAULT 'Guest User',
+        summary TEXT DEFAULT '',
+        is_approved INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        UNIQUE(repo_id, file_path, commit_id),
+        UNIQUE(repo_id, file_path, branch_name, version_num)
+    )
+    """)
+
     # Add performance indexes
     conn.execute("CREATE INDEX IF NOT EXISTS idx_repositories_owner ON repositories(owner_id)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_files_repo ON files(repo_id)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_doc_versions_lookup ON doc_versions(repo_id, file_path, branch_name, version_num)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_doc_versions_approved ON doc_versions(repo_id, file_path, is_approved)")
 
     conn.commit()
     conn.close()
@@ -729,6 +753,7 @@ def delete_repository(user_id: str, repo_id: str) -> dict:
     
     conn = get_db()
     conn.execute("DELETE FROM files WHERE repo_id = ?", (repo_id,))
+    conn.execute("DELETE FROM doc_versions WHERE repo_id = ?", (repo_id,))
     conn.execute("DELETE FROM repositories WHERE id = ?", (repo_id,))
     conn.commit()
     conn.close()
@@ -1008,7 +1033,7 @@ def publish_file(owner_id: str, filename: str, content: str, repo_id: str = None
         """, (file_id, owner_id, repo_id, filename, blob_hash, content, now, now, owner_id))
 
         # Initial commit
-        commit_id = f"c_{blob_hash[:8]}"
+        commit_id = f"c_{blob_hash[:8]}_{secrets.token_hex(3)}"
         user_info = conn.execute("SELECT username FROM users WHERE id = ?", (owner_id,)).fetchone()
         conn.execute("""
             INSERT INTO commits (id, file_id, author_id, author_name, message, blob_hash, parent_id, diff_summary, timestamp)
@@ -1348,6 +1373,196 @@ def mark_notification_read(user_id: str, notif_id: int):
     conn.commit()
     conn.close()
     return {"success": True}
+
+
+# Document-Centric Version Metadata Helpers
+def record_doc_version(
+    repo_id: str,
+    file_path: str,
+    branch_name: str,
+    commit_id: str,
+    author_id: str = "",
+    author_name: str = "Guest User",
+    summary: str = "",
+    section_key: str = "",
+    section_title: str = "",
+    label: str = None,
+    is_approved: int = 0,
+    created_at: str = None,
+) -> dict:
+    """Record a friendly Version N entry tied to a C++ commit inside an atomic transaction."""
+    norm_path = (file_path or "").replace("\\", "/").strip()
+    bname = (branch_name or "main").strip() or "main"
+    cid = (commit_id or "").strip()
+    now = created_at or datetime.datetime.now(datetime.timezone.utc).isoformat()
+    auth_id = author_id or "guest"
+    auth_name = (author_name or "").strip() or "Guest User"
+
+    conn = get_db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        existing = conn.execute(
+            "SELECT * FROM doc_versions WHERE repo_id = ? AND file_path = ? AND commit_id = ?",
+            (repo_id, norm_path, cid),
+        ).fetchone()
+        if existing:
+            conn.commit()
+            return dict(existing)
+
+        row = conn.execute(
+            "SELECT COALESCE(MAX(version_num), 0) AS max_v FROM doc_versions WHERE repo_id = ? AND file_path = ? AND branch_name = ?",
+            (repo_id, norm_path, bname),
+        ).fetchone()
+        ver_num = int(row["max_v"] if row else 0) + 1
+        ver_label = (label or "").strip() or f"Version {ver_num}"
+        rec_id = f"dv_{secrets.token_hex(8)}"
+
+        if is_approved:
+            conn.execute(
+                "UPDATE doc_versions SET is_approved = 0 WHERE repo_id = ? AND file_path = ? AND branch_name = ?",
+                (repo_id, norm_path, bname),
+            )
+
+        conn.execute(
+            """
+            INSERT INTO doc_versions (
+                id, repo_id, file_path, branch_name, commit_id, version_num, label,
+                section_key, section_title, author_id, author_name, summary, is_approved, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                rec_id, repo_id, norm_path, bname, cid, ver_num, ver_label,
+                section_key or "", section_title or "", auth_id, auth_name,
+                summary or "", 1 if is_approved else 0, now,
+            ),
+        )
+        created = conn.execute("SELECT * FROM doc_versions WHERE id = ?", (rec_id,)).fetchone()
+        conn.commit()
+        return dict(created)
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def get_doc_versions(repo_id: str, file_path: str, branch_name: str = None) -> list[dict]:
+    norm_path = (file_path or "").replace("\\", "/").strip()
+    conn = get_db()
+    try:
+        if branch_name and branch_name != "all":
+            rows = conn.execute(
+                """
+                SELECT * FROM doc_versions
+                WHERE repo_id = ? AND file_path = ? AND branch_name = ?
+                ORDER BY version_num DESC, created_at DESC
+                """,
+                (repo_id, norm_path, branch_name),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT * FROM doc_versions
+                WHERE repo_id = ? AND file_path = ?
+                ORDER BY created_at DESC, version_num DESC
+                """,
+                (repo_id, norm_path),
+            ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def get_approved_doc_versions(repo_id: str, file_path: str) -> list[dict]:
+    norm_path = (file_path or "").replace("\\", "/").strip()
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            """
+            SELECT * FROM doc_versions
+            WHERE repo_id = ? AND file_path = ? AND is_approved = 1
+            ORDER BY branch_name ASC, version_num DESC
+            """,
+            (repo_id, norm_path),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def set_doc_version_approved(
+    repo_id: str,
+    file_path: str,
+    branch_name: str,
+    commit_id: str,
+    approved: bool = True,
+    section_key: str = "",
+    section_title: str = "",
+    author_id: str = "guest",
+    author_name: str = "Guest User",
+    summary: str = "",
+) -> dict:
+    norm_path = (file_path or "").replace("\\", "/").strip()
+    bname = (branch_name or "main").strip() or "main"
+    cid = (commit_id or "").strip()
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+    conn = get_db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        existing = conn.execute(
+            "SELECT * FROM doc_versions WHERE repo_id = ? AND file_path = ? AND commit_id = ?",
+            (repo_id, norm_path, cid),
+        ).fetchone()
+        if not existing:
+            row = conn.execute(
+                "SELECT COALESCE(MAX(version_num), 0) AS max_v FROM doc_versions WHERE repo_id = ? AND file_path = ? AND branch_name = ?",
+                (repo_id, norm_path, bname),
+            ).fetchone()
+            ver_num = int(row["max_v"] if row else 0) + 1
+            rec_id = f"dv_{secrets.token_hex(8)}"
+            conn.execute(
+                """
+                INSERT INTO doc_versions (
+                    id, repo_id, file_path, branch_name, commit_id, version_num, label,
+                    section_key, section_title, author_id, author_name, summary, is_approved, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                """,
+                (
+                    rec_id, repo_id, norm_path, bname, cid, ver_num, f"Version {ver_num}",
+                    section_key or "", section_title or "", author_id or "guest",
+                    author_name or "Guest User", summary or "", now,
+                ),
+            )
+            target_id = rec_id
+            target_branch = bname
+        else:
+            target_id = existing["id"]
+            target_branch = existing["branch_name"]
+
+        if approved:
+            conn.execute(
+                "UPDATE doc_versions SET is_approved = 0 WHERE repo_id = ? AND file_path = ? AND branch_name = ?",
+                (repo_id, norm_path, target_branch),
+            )
+            if section_key:
+                conn.execute(
+                    "UPDATE doc_versions SET is_approved = 1, section_key = ?, section_title = ? WHERE id = ?",
+                    (section_key, section_title or (existing["section_title"] if existing else ""), target_id),
+                )
+            else:
+                conn.execute("UPDATE doc_versions SET is_approved = 1 WHERE id = ?", (target_id,))
+        else:
+            conn.execute("UPDATE doc_versions SET is_approved = 0 WHERE id = ?", (target_id,))
+
+        updated = conn.execute("SELECT * FROM doc_versions WHERE id = ?", (target_id,)).fetchone()
+        conn.commit()
+        return dict(updated)
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 # Initialize database on module load
 init_db()

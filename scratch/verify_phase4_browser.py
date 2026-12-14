@@ -19,6 +19,7 @@ def cleanup_users(usernames):
     db_path = BASE_DIR / "collab_data" / "collaborate.db"
     repos_dir = BASE_DIR / "collab_data" / "repos"
     conn = sqlite3.connect(str(db_path))
+    conn.execute("PRAGMA foreign_keys = ON")
     for uname in usernames:
         row = conn.execute("SELECT id FROM users WHERE username = ?", (uname,)).fetchone()
         if row:

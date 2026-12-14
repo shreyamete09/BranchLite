@@ -118,6 +118,40 @@
       background: rgba(248, 250, 252, 0.8);
       font-size: 11px;
     }
+    .docx-preview-sheet {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #1e293b;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.75rem;
+      padding: 1.75rem 2rem;
+      max-width: 48rem;
+      margin: 0 auto;
+      line-height: 1.7;
+      font-size: 0.9375rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      overflow-wrap: break-word;
+    }
+    @media (max-width: 640px) {
+      .docx-preview-sheet { padding: 1.15rem 1rem; font-size: 0.875rem; }
+    }
+    .docx-preview-sheet h1 { font-size: 1.5rem; font-weight: 700; color: #0f172a; margin: 0 0 0.85rem; line-height: 1.3; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.4rem; }
+    .docx-preview-sheet h2 { font-size: 1.25rem; font-weight: 700; color: #1e293b; margin: 1.35rem 0 0.6rem; line-height: 1.35; }
+    .docx-preview-sheet h3 { font-size: 1.075rem; font-weight: 600; color: #334155; margin: 1.1rem 0 0.45rem; }
+    .docx-preview-sheet h4, .docx-preview-sheet h5, .docx-preview-sheet h6 { font-size: 0.95rem; font-weight: 600; color: #475569; margin: 0.9rem 0 0.35rem; }
+    .docx-preview-sheet p { margin: 0 0 0.8rem; }
+    .docx-preview-sheet ul { list-style-type: disc; padding-left: 1.5rem; margin: 0 0 0.9rem; }
+    .docx-preview-sheet ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0 0 0.9rem; }
+    .docx-preview-sheet li { margin: 0.25rem 0; }
+    .docx-preview-sheet blockquote { border-left: 3px solid #6366f1; padding: 0.35rem 0.9rem; margin: 0.9rem 0; background: #f8fafc; color: #475569; border-radius: 0 0.375rem 0.375rem 0; }
+    .docx-preview-sheet table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.85rem; display: block; overflow-x: auto; }
+    .docx-preview-sheet th, .docx-preview-sheet td { border: 1px solid #cbd5e1; padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+    .docx-preview-sheet th { background: #f1f5f9; font-weight: 600; color: #0f172a; }
+    .docx-preview-sheet tr:nth-child(even) td { background: #f8fafc; }
+    .docx-preview-sheet a { color: #4f46e5; text-decoration: underline; }
+    .docx-preview-sheet img { max-width: 100%; height: auto; border-radius: 0.5rem; margin: 0.75rem 0; border: 1px solid #e2e8f0; }
+    .docx-preview-sheet pre, .docx-preview-sheet code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; background: #f1f5f9; border-radius: 0.25rem; padding: 0.1rem 0.3rem; }
+    .docx-preview-sheet pre { padding: 0.75rem; overflow-x: auto; }
   </style>
 </head>
 
@@ -142,10 +176,10 @@
         <span class="font-extrabold text-base tracking-tight text-slate-900 flex items-center group-hover:text-indigo-700 transition-colors">
           BranchLite <span class="text-indigo-600 ml-1.5 font-bold hidden sm:inline">Studio</span>
         </span>
-        <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs">
+        <span class="hidden 2xl:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs">
           C++17 OOP
         </span>
-        <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 shadow-2xs">
+        <span class="hidden 2xl:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 shadow-2xs">
           Collaborate Ready
         </span>
       </div>
@@ -286,6 +320,35 @@
     </button>
   </div>
 
+  <!-- WORKSPACE MODE SWITCHER BAR (Document Studio <-> Advanced Git View) -->
+  <div id="workspace-mode-bar" class="col-span-1 lg:col-span-12 bg-white border border-slate-200/90 rounded-2xl px-3.5 py-2.5 shadow-subtle flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+      <button id="btn-mode-doc-studio" type="button" onclick="setWorkspaceMode('doc')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-indigo-700 transition flex items-center gap-1.5" title="Beginner-friendly Document Studio for Word (.docx) sections, versions, and section-aware merging">
+        <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span>Document Studio</span>
+        <span id="doc-studio-count-pill" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-100 text-indigo-700">0 docs</span>
+      </button>
+      <button id="btn-mode-advanced-git" type="button" onclick="setWorkspaceMode('git')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5" title="Full file, branch, commit graph, and diff controls">
+        <svg class="w-3.5 h-3.5 text-purple-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+        <span>Advanced Git View</span>
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium">
+        <span class="text-slate-500 text-[11px]">Active Branch:</span>
+        <strong id="doc-active-branch-badge" class="font-mono text-emerald-700">main</strong>
+      </span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 font-medium">
+        <span class="text-slate-500 text-[11px]">Target Destination:</span>
+        <strong id="doc-target-dest-badge" class="font-mono text-indigo-700">main</strong>
+      </span>
+    </div>
+  </div>
+
+  <!-- CLASSIC / ADVANCED THREE-COLUMN WORKSPACE GRID -->
+  <div id="advanced-git-grid" class="col-span-1 lg:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
   <!-- ========================================== -->
   <!-- COLUMN 1: Git Operations (Left Panel)      -->
   <!-- ========================================== -->
@@ -319,43 +382,43 @@
         </button>
       </div>
 
-      <!-- OP 1: STAGE FILE (ADD) -->
+      <!-- OP 1: ADD TO CHANGES (STAGE FILE) -->
       <div class="space-y-1.5 p-3 rounded-xl bg-slate-50/70 border border-slate-200/60">
         <div class="flex items-center justify-between">
           <label class="text-[11px] font-bold tracking-wider uppercase text-slate-700 flex items-center gap-1.5" for="input-stage-file">
             <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-            Stage File (ADD)
+            Add to Changes
           </label>
-          <span class="text-[10px] font-mono text-slate-400" title="Marks file edits to be included in your next commit">git add &lt;file&gt;</span>
+          <span class="text-[10px] font-mono text-slate-400" title="Prepares file edits to be included in your next saved version (git add)">git add</span>
         </div>
         <div class="flex gap-2">
-          <div class="relative flex-1">
-            <input class="w-full bg-white text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 placeholder-slate-400 outline-none transition shadow-2xs" id="input-stage-file" placeholder="e.g. src/main.cpp or ." type="text"/>
+          <div class="relative flex-1 min-w-0">
+            <input class="w-full bg-white text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 placeholder-slate-400 outline-none transition shadow-2xs" id="input-stage-file" placeholder="e.g. Research_Paper.docx or ." type="text"/>
           </div>
-          <button class="px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-indigo-200 hover:shadow-md transition-all active:scale-95 flex items-center gap-1 shrink-0" id="btn-stage-manual" type="button" title="Stage the typed file path (or '.' for root files)">
-            Stage
+          <button class="px-3 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-indigo-200 hover:shadow-md transition-all active:scale-95 flex items-center gap-1 shrink-0" id="btn-stage-manual" type="button" title="Add the typed file path to Files Ready to Save (git add &lt;file&gt;)">
+            Add to Changes
           </button>
         </div>
-        <button class="w-full py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[11px] rounded-lg transition active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-2xs" id="btn-stage-all" onclick="stageAllWorkspaceFiles(this)" type="button" title="Stage all new and modified workspace files across folders">
-          <span>+ Stage All Dirty Files</span>
+        <button class="w-full py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-[11px] rounded-lg transition active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-2xs" id="btn-stage-all" onclick="stageAllWorkspaceFiles(this)" type="button" title="Add all new and modified workspace files to Files Ready to Save across folders">
+          <span>+ Add All Changes</span>
         </button>
       </div>
 
-      <!-- OP 2: COMMIT STAGED CHANGES -->
+      <!-- OP 2: SAVE VERSION (COMMIT STAGED CHANGES) -->
       <div class="space-y-2 p-3 rounded-xl bg-slate-50/70 border border-slate-200/60">
         <div class="flex items-center justify-between">
           <label class="text-[11px] font-bold tracking-wider uppercase text-slate-700 flex items-center gap-1.5" for="input-commit-msg">
             <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-            Commit Staged Changes
+            Save Version
           </label>
-          <button type="button" class="text-[10px] text-indigo-600 hover:text-indigo-800 font-semibold font-mono" onclick="previewStagedDiff()" title="Inspect staged changes compared against HEAD">± View Diff</button>
+          <button type="button" class="text-[10px] text-indigo-600 hover:text-indigo-800 font-semibold font-mono" onclick="previewStagedDiff()" title="Inspect changes ready to save compared against the current branch">± Review Changes</button>
         </div>
-        <input class="w-full bg-white text-slate-800 text-xs rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 placeholder-slate-400 outline-none transition font-sans shadow-2xs" id="input-commit-msg" placeholder="Commit message (e.g. Added auth feature)..." type="text"/>
-        <button class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-indigo-200 hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5" id="btn-commit-action" type="button" title="Record a permanent snapshot of staged files (shortcut: Ctrl+Enter)">
+        <input class="w-full bg-white text-slate-800 text-xs rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 placeholder-slate-400 outline-none transition font-sans shadow-2xs" id="input-commit-msg" placeholder="Version description (e.g. Updated Abstract)..." type="text"/>
+        <button class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-indigo-200 hover:shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5" id="btn-commit-action" type="button" title="Save a permanent version snapshot of Files Ready to Save (git commit -m, shortcut: Ctrl+Enter)">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path>
           </svg>
-          <span>Record Commit (-m)</span>
+          <span>Save Version</span>
         </button>
       </div>
 
@@ -366,41 +429,43 @@
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             Branch Management
           </label>
-          <span class="text-[10px] font-mono text-slate-400" title="Branches let you develop features without modifying main">git branch</span>
+          <span class="text-[10px] font-mono text-slate-400" title="Branches let you develop separate versions independently without changing main">git branch</span>
         </div>
         <!-- Create Branch Input -->
         <div class="flex gap-2">
           <input class="w-full bg-white text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 placeholder-slate-400 outline-none transition shadow-2xs" id="input-branch-name" placeholder="New branch name..." type="text"/>
-          <button class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold rounded-lg transition active:scale-95 shrink-0 shadow-2xs" id="btn-create-branch" type="button" title="Create a new branch starting at the current commit">
+          <button class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold rounded-lg transition active:scale-95 shrink-0 shadow-2xs" id="btn-create-branch" type="button" title="Create a new working branch starting at the current saved version">
             Create
           </button>
         </div>
-        <!-- Switch/Checkout Branch Selector -->
-        <div class="flex gap-2 pt-0.5">
-          <div class="relative flex-1">
+        <!-- Switch Branch Selector -->
+        <div class="space-y-1.5 pt-0.5">
+          <div class="relative">
             <select class="w-full bg-white text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 pr-8 outline-none appearance-none cursor-pointer shadow-2xs" id="select-checkout-branch">
             </select>
             <svg class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
             </svg>
           </div>
-          <button class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-semibold rounded-lg transition active:scale-95 whitespace-nowrap shadow-2xs" id="btn-checkout-branch" type="button" title="Switch HEAD and workspace files to the selected branch">
-            Checkout
-          </button>
-          <button class="px-2.5 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 hover:border-rose-300 text-xs font-semibold rounded-lg transition active:scale-95 whitespace-nowrap shadow-2xs disabled:opacity-40 disabled:pointer-events-none" id="btn-delete-branch" type="button" onclick="deleteSelectedBranch()" title="Delete selected non-active branch (main and active branch are protected)">
-            Delete
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button class="py-2 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-semibold rounded-lg transition active:scale-95 whitespace-nowrap shadow-2xs" id="btn-checkout-branch" type="button" title="Switch active branch and update workspace files (git checkout)">
+              Switch Branch
+            </button>
+            <button class="py-2 px-2.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 hover:border-rose-300 text-xs font-semibold rounded-lg transition active:scale-95 whitespace-nowrap shadow-2xs disabled:opacity-40 disabled:pointer-events-none" id="btn-delete-branch" type="button" onclick="deleteSelectedBranch()" title="Delete selected non-active branch (main and active branch are protected)">
+              Delete
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- OP 4: 3-WAY MERGE WITH PRE-MERGE DIFF PREVIEW -->
+      <!-- OP 4: MERGE CHANGES INTO MAIN / ACTIVE BRANCH -->
       <div class="space-y-2 p-3 rounded-xl bg-slate-50/70 border border-slate-200/60">
         <div class="flex items-center justify-between">
           <label class="text-[11px] font-bold tracking-wider uppercase text-slate-700 flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-            3-Way Merge
+            Merge Changes
           </label>
-          <span class="text-[10px] font-mono text-slate-400" title="Combine changes from another branch into your active branch">git merge</span>
+          <span class="text-[10px] font-mono text-slate-400" title="Combine approved changes from another branch into your active branch (git merge)">git merge</span>
         </div>
         <div class="relative">
           <select class="w-full bg-white text-slate-800 text-xs font-mono rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 py-2 px-3 pr-8 outline-none appearance-none cursor-pointer shadow-2xs" id="select-merge-branch">
@@ -409,17 +474,17 @@
             <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
           </svg>
         </div>
-        <!-- Dual Action Buttons: Preview Diff & Merge -->
+        <!-- Dual Action Buttons: Preview Changes & Merge into Main -->
         <div class="grid grid-cols-2 gap-2">
           <button class="py-2 px-2 bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 font-semibold text-xs rounded-lg transition active:scale-[0.98] flex items-center justify-center gap-1 shadow-2xs" id="btn-merge-diff" onclick="previewMergeDiff()" type="button" title="Inspect differences and conflict warnings before merging">
-            <svg class="w-3.5 h-3.5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-            <span>Preview Diff</span>
+            <svg class="w-3.5 h-3.5 text-purple-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+            <span>Preview Changes</span>
           </button>
-          <button class="py-2 px-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-purple-200 hover:shadow-md transition active:scale-[0.98] flex items-center justify-center gap-1" id="btn-merge-action" type="button" title="Run a read-only conflict pre-check and confirm before merging">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <button class="py-2 px-2 bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs rounded-lg shadow-sm hover:shadow-purple-200 hover:shadow-md transition active:scale-[0.98] flex items-center justify-center gap-1" id="btn-merge-action" type="button" title="Run a read-only conflict pre-check and confirm before merging into your active branch (git merge)">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
             </svg>
-            <span>Merge to HEAD</span>
+            <span>Merge into Main</span>
           </button>
         </div>
       </div>
@@ -551,23 +616,23 @@
         <input type="file" id="fileUploadInput" class="hidden"/>
       </div>
 
-      <!-- MODULE B: STAGING INDEX -->
+      <!-- MODULE B: FILES READY TO SAVE (STAGING INDEX) -->
       <div class="space-y-2 pt-2 border-t border-slate-200/80">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="text-[11px] font-bold tracking-wider uppercase text-slate-600">
-            Staging Index <span class="text-slate-400 font-mono font-normal">(.branchlite/index)</span>
+          <span class="text-[11px] font-bold tracking-wider uppercase text-slate-600" title="Files queued in .branchlite/index to be recorded in your next saved version">
+            Files Ready to Save <span class="text-slate-400 font-mono font-normal normal-case">(Staging Index)</span>
           </span>
           <div class="flex items-center gap-1.5">
-            <button id="btn-staging-stage-all" type="button" onclick="stageAllWorkspaceFiles(this)" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition active:scale-95" title="Stage all dirty/untracked workspace files">
-              + Stage All
+            <button id="btn-staging-stage-all" type="button" onclick="stageAllWorkspaceFiles(this)" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition active:scale-95" title="Add all dirty or untracked workspace files to Files Ready to Save">
+              + Add All Changes
             </button>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-300" id="stagedCountBadge">
-              0 staged
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-300" id="stagedCountBadge" title="Files staged for your next saved version">
+              0 ready
             </span>
           </div>
         </div>
         <!-- Staged Items List -->
-        <div class="space-y-1.5" id="staged-files-list"></div>
+        <div class="space-y-2" id="staged-files-list"></div>
       </div>
 
       <!-- MODULE C: WORKSPACE FILES -->
@@ -683,6 +748,276 @@
       <div id="diff-output-container" class="space-y-3 pt-2">
         <div class="text-center py-8 text-xs text-slate-400 font-mono">
           Select sources or a preset above to view line-by-line diff.
+        </div>
+      </div>
+    </div>
+  </section>
+  </div><!-- /#advanced-git-grid -->
+
+  <!-- ========================================== -->
+  <!-- BEGINNER-FRIENDLY DOCUMENT STUDIO PANEL    -->
+  <!-- ========================================== -->
+  <section id="doc-studio-panel" class="hidden col-span-1 lg:col-span-12 space-y-4">
+    <!-- Top Alert Banner for Document Studio -->
+    <div id="doc-studio-alert" class="hidden p-3 rounded-xl border text-xs font-medium flex items-center justify-between gap-2"></div>
+
+    <!-- Row 1: My Documents & Working Branches -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Card A: My Documents -->
+      <div class="lg:col-span-7 bg-white border border-slate-200/90 rounded-2xl shadow-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+              <span>My Documents</span>
+            </h2>
+            <p class="text-[11px] text-slate-500">Upload a Word (.docx) manuscript, develop sections on separate branches, and merge approved changes safely.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="file" id="doc-studio-upload-input" accept=".docx" class="hidden" onchange="handleDocStudioUpload(event)"/>
+            <button id="doc-btn-upload-docx" type="button" onclick="document.getElementById('doc-studio-upload-input').click()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition active:scale-95 flex items-center gap-1.5" title="Upload a .docx document into this workspace">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+              <span>Upload DOCX</span>
+            </button>
+            <button id="doc-btn-refresh-docs" type="button" onclick="loadDocStudioDocuments()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition" title="Refresh document list">
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <div id="doc-init-prompt-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <strong class="block">Document Tracking Not Initialized Yet</strong>
+            <span class="text-[11px] text-amber-800">Save Baseline Version 1 to start creating working branches and section versions.</span>
+          </div>
+          <button id="doc-btn-save-baseline" type="button" onclick="saveCurrentDocVersion(true)" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition active:scale-95 shrink-0">
+            Save Baseline Version 1
+          </button>
+        </div>
+
+        <div id="doc-documents-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+          <div class="text-xs text-slate-400 italic py-4 text-center">Loading documents...</div>
+        </div>
+      </div>
+
+      <!-- Card B: Working Branches & Destination Control -->
+      <div class="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl shadow-card p-4 space-y-3">
+        <div class="border-b border-slate-100 pb-2.5 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span>Working Branches</span>
+            </h2>
+            <p class="text-[11px] text-slate-500">Develop sections (e.g., Abstract, Keywords) independently before merging into Main.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700">Active Branch</span>
+            <span id="doc-studio-active-branch" class="font-mono font-bold text-emerald-900 text-sm break-all">main</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-indigo-700">Target Destination</span>
+            <span id="doc-studio-target-branch" class="font-mono font-bold text-indigo-900 text-sm break-all">main</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label for="doc-new-branch-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600">Create New Working Version Branch</label>
+          <div class="flex gap-2">
+            <input id="doc-new-branch-input" type="text" placeholder="e.g. Abstract or Keywords" class="flex-1 min-w-0 bg-slate-50 text-slate-800 text-xs font-mono rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 px-3 py-2 outline-none"/>
+            <button id="doc-btn-create-branch" type="button" onclick="createDocWorkingBranch()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition active:scale-95 shrink-0" title="Create and switch to a new working branch via C++ VCS">
+              Create Branch
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="doc-branch-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600">Switch Working Branch</label>
+          <div class="flex gap-2">
+            <select id="doc-branch-select" class="flex-1 min-w-0 bg-slate-50 text-slate-800 text-xs font-mono rounded-xl border border-slate-300 focus:border-indigo-500 px-3 py-2 outline-none cursor-pointer"></select>
+            <button id="doc-btn-switch-branch" type="button" onclick="switchDocWorkingBranch()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-semibold transition active:scale-95 shrink-0" title="Switch active working branch (git checkout)">
+              Switch Branch
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Main Studio Workspace (Left: Sections/Compare/Merge, Right: Version History Timeline) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left 7 cols: Section Explorer / Editor + Compare + Merge Wizard -->
+      <div class="lg:col-span-7 bg-white border border-slate-200/90 rounded-2xl shadow-card overflow-hidden">
+        <!-- Studio Sub-Tabs -->
+        <div class="p-3 px-4 border-b border-slate-200/80 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 border border-slate-200 flex-wrap">
+            <button id="doc-subtab-editor" type="button" onclick="switchDocStudioTab('editor')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition">
+              Sections &amp; Edit
+            </button>
+            <button id="doc-subtab-compare" type="button" onclick="switchDocStudioTab('compare')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+              Compare Versions
+            </button>
+            <button id="doc-subtab-merge" type="button" onclick="switchDocStudioTab('merge')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+              Merge into Final Document
+            </button>
+          </div>
+          <span id="doc-selected-file-pill" class="text-[11px] font-mono font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg truncate max-w-[240px]">
+            No document selected
+          </span>
+        </div>
+
+        <!-- PANE 1: SECTION EXPLORER & SECTION EDITOR -->
+        <div id="doc-pane-editor" class="p-4 space-y-4">
+          <div id="doc-sections-warnings" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800"></div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <!-- Section List -->
+            <div class="md:col-span-5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Document Sections</span>
+                <button id="doc-btn-add-section" type="button" onclick="promptNewDocSection()" class="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded-md transition">
+                  + Add Section
+                </button>
+              </div>
+              <div id="doc-sections-list" class="space-y-1.5 max-h-[430px] overflow-y-auto pr-1">
+                <div class="text-xs text-slate-400 italic py-6 text-center border border-dashed border-slate-200 rounded-xl">
+                  Select a .docx document above to explore its sections.
+                </div>
+              </div>
+            </div>
+
+            <!-- Selected Section Editor -->
+            <div id="doc-section-editor-card" class="md:col-span-7 space-y-3 bg-slate-50/60 border border-slate-200 rounded-2xl p-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Editing Section</span>
+                  <h3 id="doc-editor-sec-title" class="text-sm font-bold text-slate-900 truncate">Select a section</h3>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span id="doc-editor-dirty-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">Unsaved changes</span>
+                  <button id="doc-btn-preview-full-doc" type="button" onclick="previewSelectedDocFull()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition hidden">
+                    Full Preview
+                  </button>
+                </div>
+              </div>
+
+              <div id="doc-editor-sec-meta" class="text-[11px] text-slate-500">
+                Choose a section on the left to view or edit its text without affecting other parts of your document.
+              </div>
+
+              <textarea id="doc-editor-textarea" rows="10" disabled placeholder="Select a section to edit its text..." class="w-full bg-white text-slate-800 text-xs sm:text-sm leading-relaxed rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 p-3 outline-none resize-y disabled:bg-slate-100 disabled:text-slate-400"></textarea>
+
+              <div class="space-y-2">
+                <input id="doc-editor-summary" type="text" disabled placeholder="Describe your changes (e.g. Refined Abstract clarity)..." class="w-full bg-white text-slate-800 text-xs rounded-xl border border-slate-300 focus:border-indigo-500 px-3 py-2 outline-none disabled:bg-slate-100"/>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-[11px] text-slate-500">Formatting, tables, images &amp; other sections remain untouched.</span>
+                  <button id="doc-btn-save-section" type="button" disabled onclick="saveSelectedSectionEdit()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-semibold shadow-sm transition active:scale-95">
+                    Save Version
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANE 2: VERSION COMPARISON -->
+        <div id="doc-pane-compare" class="hidden p-4 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+            <div>
+              <label for="doc-compare-source-a" class="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">Base / Version A</label>
+              <select id="doc-compare-source-a" class="w-full bg-white text-slate-800 text-xs rounded-xl border border-slate-300 px-3 py-2 outline-none"></select>
+            </div>
+            <div>
+              <label for="doc-compare-source-b" class="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">Target / Version B</label>
+              <select id="doc-compare-source-b" class="w-full bg-white text-slate-800 text-xs rounded-xl border border-slate-300 px-3 py-2 outline-none"></select>
+            </div>
+            <div class="sm:col-span-2 flex justify-end">
+              <button id="doc-btn-run-compare" type="button" onclick="runDocVersionComparison()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition active:scale-95">
+                Compare Versions
+              </button>
+            </div>
+          </div>
+
+          <div id="doc-compare-summary" class="hidden flex flex-wrap items-center gap-2 text-xs"></div>
+          <div id="doc-compare-results" class="space-y-3">
+            <div class="text-xs text-slate-400 italic py-8 text-center border border-dashed border-slate-200 rounded-xl">
+              Select two versions or branches and click Compare Versions to inspect section-by-section changes.
+            </div>
+          </div>
+        </div>
+
+        <!-- PANE 3: MERGE INTO FINAL DOCUMENT -->
+        <div id="doc-pane-merge" class="hidden p-4 space-y-4">
+          <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Guided Section-Aware Merge</h3>
+                <p class="text-[11px] text-slate-500">Combine only your selected approved branch changes into the destination paper while keeping unrelated sections untouched.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="doc-merge-dest-select" class="text-[11px] font-bold uppercase text-slate-600">Destination:</label>
+                <select id="doc-merge-dest-select" class="bg-white text-slate-800 text-xs font-mono rounded-lg border border-slate-300 px-2.5 py-1.5 outline-none" onchange="renderDocMergeSelections()"></select>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-600">Select Branch Versions to Merge</span>
+              <div id="doc-merge-selections-list" class="space-y-2">
+                <div class="text-xs text-slate-400 italic py-3">No working branches available yet.</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button id="doc-btn-doc-merge-preview" type="button" onclick="previewDocSectionMerge()" class="px-4 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-semibold transition active:scale-95">
+                Preview Changes
+              </button>
+            </div>
+          </div>
+
+          <!-- Merge Preview, Conflicts, Uncertain Mappings & Execute Controls -->
+          <div id="doc-merge-preview-box" class="hidden space-y-3"></div>
+
+          <!-- Final Document Success Card -->
+          <div id="doc-merge-success-card" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-emerald-900">Final Document Merged Successfully</h4>
+                <p id="doc-merge-success-meta" class="text-xs text-emerald-800 mt-0.5"></p>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button id="btn-doc-preview-final" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold transition">
+                  Preview Final
+                </button>
+                <button id="btn-doc-download-final" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition active:scale-95 flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+                  <span>Download Final Document</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right 5 cols: Visual Version History Timeline -->
+      <div class="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl shadow-card overflow-hidden">
+        <div class="p-3.5 px-4 border-b border-slate-200/80 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
+              <span>Version History</span>
+            </h2>
+            <p class="text-[11px] text-slate-500">Approve your preferred version on each branch before merging.</p>
+          </div>
+          <select id="doc-versions-branch-filter" onchange="loadDocVersions()" class="bg-white text-slate-700 text-xs font-mono rounded-lg border border-slate-300 px-2.5 py-1 outline-none cursor-pointer">
+            <option value="all">All Branches</option>
+          </select>
+        </div>
+
+        <div id="doc-versions-list" class="p-4 space-y-2.5 max-h-[560px] overflow-y-auto">
+          <div class="text-xs text-slate-400 italic py-8 text-center border border-dashed border-slate-200 rounded-xl">
+            Saved versions for your selected document will appear here.
+          </div>
         </div>
       </div>
     </div>
@@ -1121,6 +1456,10 @@
       <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
         <span id="preview-modal-lines" class="text-[11px] font-mono text-slate-500">0 lines</span>
         <button id="btn-preview-history" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 transition" onclick="openHistoryFromPreview()">History</button>
+        <button id="btn-preview-download" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 transition flex items-center gap-1" onclick="downloadPreviewFile()">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+          <span>Download</span>
+        </button>
         <button id="btn-preview-edit" type="button" class="hidden px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 transition" onclick="editFromPreview()">Edit</button>
         <button id="btn-copy-preview" type="button" class="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 transition" onclick="copyPreviewContent()">Copy</button>
         <button type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/60 transition" onclick="closePreviewModal()">
@@ -1541,6 +1880,29 @@
   let currentRepoState = null;
   let activeRightTab = 'staging';
   let cachedPreviewContent = '';
+  let previewBlobUrl = null;
+  const BINARY_PREVIEW_EXTS = new Set(['docx', 'doc', 'pdf', 'zip', 'tar', 'gz', '7z', 'rar', 'exe', 'dll', 'bin', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'xlsx', 'xls', 'pptx', 'ppt', 'mp3', 'mp4', 'wav']);
+
+  function isLikelyBinaryExt(filename) {
+    const clean = (filename || '').split('/').pop() || '';
+    const dot = clean.lastIndexOf('.');
+    if (dot <= 0) return false;
+    return BINARY_PREVIEW_EXTS.has(clean.slice(dot + 1).toLowerCase());
+  }
+
+  function formatPreviewBytes(bytes) {
+    const n = Number(bytes || 0);
+    if (n < 1024) return `${n}B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function revokePreviewBlobUrl() {
+    if (previewBlobUrl) {
+      try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
+      previewBlobUrl = null;
+    }
+  }
 
   // ─── TERMINAL LOG ────────────────────────────────────────
   function logToTerminal(message, type = 'info') {
@@ -1663,6 +2025,13 @@
 
     // Branch indicator & uninitialized helper banner
     document.getElementById('branchIndicator').textContent = s.currentBranch || '—';
+    const docCnt = (s.workingFiles || []).filter(f => f.toLowerCase().endsWith('.docx')).length;
+    const docPill = document.getElementById('doc-studio-count-pill');
+    if (docPill) docPill.textContent = `${docCnt} doc${docCnt !== 1 ? 's' : ''}`;
+    const docActBadge = document.getElementById('doc-active-branch-badge');
+    if (docActBadge) docActBadge.textContent = s.currentBranch || 'main';
+    const docStudioActive = document.getElementById('doc-studio-active-branch');
+    if (docStudioActive) docStudioActive.textContent = s.currentBranch || 'main';
     const uninitBanner = document.getElementById('uninit-repo-banner');
     if (uninitBanner) {
       if (s.initialized === false) uninitBanner.classList.remove('hidden');
@@ -1710,42 +2079,94 @@
     });
     updateDeleteBranchBtnState();
 
-    // Staged files
+    // Staged files (Files Ready to Save — responsive two-row card)
     const sl = document.getElementById('staged-files-list');
     sl.innerHTML = '';
     const stagedFiles = s.stagedFiles || [];
-    document.getElementById('stagedCountBadge').textContent = stagedFiles.length + ' staged';
+    document.getElementById('stagedCountBadge').textContent = stagedFiles.length + ' ready';
     stagedFiles.forEach(f => {
+      const filePath = f.file || '';
+      const lastSlash = filePath.lastIndexOf('/');
+      const baseName = lastSlash >= 0 ? filePath.slice(lastSlash + 1) : filePath;
+      const folderPart = lastSlash >= 0 ? filePath.slice(0, lastSlash) : '';
+      const dotIdx = baseName.lastIndexOf('.');
+      const extLabel = dotIdx > 0 ? baseName.slice(dotIdx + 1).toUpperCase() : '';
+      const shortHash = (f.hash || '').substring(0, 8);
+
       const d = document.createElement('div');
-      d.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/90 text-xs font-mono group anim-in shadow-2xs hover:bg-emerald-50 transition flex-wrap sm:flex-nowrap';
+      d.className = 'flex flex-col gap-2 p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/90 text-xs font-mono group anim-in shadow-2xs hover:bg-emerald-50 transition';
+      d.dataset.filePath = filePath;
+
+      // Row 1: File details & hash
+      const topRow = document.createElement('div');
+      topRow.className = 'flex items-start justify-between gap-2 min-w-0 w-full';
 
       const left = document.createElement('div');
-      left.className = 'flex items-center gap-2 overflow-hidden cursor-pointer min-w-0';
-      left.addEventListener('click', () => previewFile({ type: 'staged' }, f.file));
-      left.innerHTML = `
-        <span class="w-4 h-4 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0">+</span>
-        <span class="text-emerald-950 font-semibold truncate hover:underline">${escHtml(f.file)}</span>
-        <span class="text-[10px] text-emerald-600 font-medium shrink-0">(${escHtml((f.hash || '').substring(0, 8))})</span>`;
+      left.className = 'flex items-start gap-2 cursor-pointer min-w-0 flex-1';
+      left.title = filePath;
+      left.addEventListener('click', () => previewFile({ type: 'staged' }, filePath));
 
+      const plusBadge = document.createElement('span');
+      plusBadge.className = 'w-4 h-4 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5';
+      plusBadge.textContent = '+';
+      left.appendChild(plusBadge);
+
+      const textWrap = document.createElement('div');
+      textWrap.className = 'min-w-0 flex-1';
+
+      const nameLine = document.createElement('div');
+      nameLine.className = 'flex items-center gap-1.5 flex-wrap';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'text-emerald-950 font-semibold hover:underline break-all leading-snug';
+      nameEl.textContent = baseName;
+      nameLine.appendChild(nameEl);
+
+      if (extLabel) {
+        const extEl = document.createElement('span');
+        extEl.className = 'px-1.5 py-0.5 rounded bg-emerald-100/90 text-emerald-800 border border-emerald-200 text-[9px] font-mono font-bold uppercase shrink-0';
+        extEl.textContent = extLabel;
+        nameLine.appendChild(extEl);
+      }
+      textWrap.appendChild(nameLine);
+
+      if (folderPart) {
+        const pathEl = document.createElement('div');
+        pathEl.className = 'text-[10px] text-emerald-700/90 font-mono break-all mt-0.5';
+        pathEl.textContent = `📁 ${filePath}`;
+        textWrap.appendChild(pathEl);
+      }
+      left.appendChild(textWrap);
+
+      const hashBadge = document.createElement('span');
+      hashBadge.className = 'text-[10px] text-emerald-700 bg-white/80 border border-emerald-200 px-1.5 py-0.5 rounded font-mono font-medium shrink-0';
+      hashBadge.title = `Staged snapshot hash: ${f.hash || ''}`;
+      hashBadge.textContent = shortHash ? `#${shortHash}` : 'staged';
+
+      topRow.appendChild(left);
+      topRow.appendChild(hashBadge);
+
+      // Row 2: Actions
       const right = document.createElement('div');
-      right.className = 'flex items-center gap-1.5 shrink-0';
+      right.className = 'flex items-center justify-end gap-1.5 flex-wrap pt-1.5 border-t border-emerald-200/60';
+
       const btnPrev = document.createElement('button');
       btnPrev.type = 'button';
-      btnPrev.className = 'text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 px-2 py-0.5 rounded-md hover:bg-emerald-200/60 transition';
-      btnPrev.title = 'Preview content';
-      btnPrev.textContent = 'preview';
-      btnPrev.addEventListener('click', () => previewFile({ type: 'staged' }, f.file));
+      btnPrev.className = 'text-[11px] font-semibold text-emerald-800 hover:text-emerald-950 bg-white/80 hover:bg-emerald-200/60 border border-emerald-200 px-2.5 py-0.5 rounded-md transition';
+      btnPrev.title = 'Preview staged file snapshot';
+      btnPrev.textContent = 'Preview';
+      btnPrev.addEventListener('click', () => previewFile({ type: 'staged' }, filePath));
 
       const btnUnstage = document.createElement('button');
       btnUnstage.type = 'button';
-      btnUnstage.className = 'text-[11px] font-semibold text-rose-600 hover:text-rose-800 transition px-2 py-0.5 rounded-md hover:bg-rose-100';
-      btnUnstage.title = 'Unstage this file';
-      btnUnstage.textContent = 'unstage';
-      btnUnstage.addEventListener('click', () => unstageFile(f.file));
+      btnUnstage.className = 'text-[11px] font-semibold text-rose-600 hover:text-rose-800 bg-white/80 hover:bg-rose-100 border border-rose-200/80 transition px-2.5 py-0.5 rounded-md';
+      btnUnstage.title = 'Remove from Files Ready to Save (unstage)';
+      btnUnstage.textContent = 'Unstage';
+      btnUnstage.addEventListener('click', () => unstageFile(filePath));
 
       right.appendChild(btnPrev);
       right.appendChild(btnUnstage);
-      d.appendChild(left);
+      d.appendChild(topRow);
       d.appendChild(right);
       sl.appendChild(d);
     });
@@ -2160,6 +2581,84 @@
     loadExplorerSnapshot({ type: 'commit', id: commitId });
   }
 
+  function buildFileDownloadUrl(source, filename, inline = false) {
+    const params = new URLSearchParams();
+    params.set('file', filename || '');
+    params.set('type', (source && source.type) ? source.type : 'working');
+    if (source && source.id) params.set('id', source.id);
+    if (inline) params.set('inline', '1');
+    if (activeRepoId && collabToken) params.set('repo_id', activeRepoId);
+    return '/api/file/download?' + params.toString();
+  }
+
+  function setSafeDocxHtml(container, rawHtml) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(rawHtml || '', 'text/html');
+    const blocked = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'FORM', 'INPUT', 'TEXTAREA', 'BUTTON', 'SELECT', 'LINK', 'META', 'NOSCRIPT']);
+    const walkClean = (node) => {
+      const children = Array.from(node.childNodes || []);
+      children.forEach(ch => {
+        if (ch.nodeType === Node.ELEMENT_NODE) {
+          if (blocked.has(ch.tagName)) {
+            ch.remove();
+            return;
+          }
+          Array.from(ch.attributes).forEach(attr => {
+            const name = attr.name.toLowerCase();
+            if (name.startsWith('on') || name === 'style' || name === 'srcdoc') {
+              ch.removeAttribute(attr.name);
+              return;
+            }
+            if (name === 'href') {
+              const v = (attr.value || '').trim();
+              if (!/^(https?:\/\/|mailto:|#[A-Za-z0-9_.:-]+)/i.test(v)) ch.removeAttribute(attr.name);
+              else { ch.setAttribute('target', '_blank'); ch.setAttribute('rel', 'noopener noreferrer'); }
+            }
+            if (name === 'src') {
+              const v = (attr.value || '').trim();
+              if (!/^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(v)) ch.removeAttribute(attr.name);
+            }
+          });
+          walkClean(ch);
+        }
+      });
+    };
+    walkClean(doc.body);
+    container.innerHTML = '';
+    Array.from(doc.body.childNodes).forEach(child => {
+      container.appendChild(document.importNode(child, true));
+    });
+  }
+
+  async function downloadPreviewFile(sourceOverride, filenameOverride) {
+    const src = sourceOverride || previewTargetSource || { type: 'working' };
+    const fname = filenameOverride || previewTargetFilename;
+    if (!fname) return;
+    try {
+      const url = buildFileDownloadUrl(src, fname, false);
+      const r = await fetch(url, { headers: workspaceHeaders(false) });
+      if (r.status === 401) { await handleUnauthorizedResponse(); return; }
+      if (!r.ok) {
+        let msg = `Download failed (${r.status})`;
+        try { const ej = await r.json(); msg = ej.error || ej.message || msg; } catch (_) {}
+        logToTerminal('✗ ' + msg, 'error');
+        return;
+      }
+      const blob = await r.blob();
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = fname.split('/').pop() || 'download';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+      logToTerminal(`✓ Downloaded ${fname} (${formatPreviewBytes(blob.size)})`, 'success');
+    } catch (e) {
+      logToTerminal('Download error: ' + e.message, 'error');
+    }
+  }
+
   // ─── REUSABLE FILE PREVIEW MODAL ─────────────────────────
   async function previewFile(source, filename) {
     logToTerminal(`Loading preview for ${filename}...`, 'info');
@@ -2174,42 +2673,129 @@
       const d = await r.json();
       if (!d.success) return logToTerminal('Preview failed: ' + d.message, 'error');
 
-      cachedPreviewContent = d.content;
+      revokePreviewBlobUrl();
+      cachedPreviewContent = d.content || '';
       previewTargetSource = source;
       previewTargetFilename = d.filename || filename;
 
+      const ptype = d.preview_type || (d.is_binary ? 'binary' : 'text');
       document.getElementById('preview-modal-filename').textContent = d.filename;
       document.getElementById('preview-modal-source').textContent = source.type === 'commit' ? `commit:${source.id.substring(0,7)}` : (source.id ? `${source.type}:${source.id}` : source.type);
       document.getElementById('preview-modal-hash').textContent = d.hash ? d.hash.substring(0,8) : 'working';
-      document.getElementById('preview-modal-lines').textContent = `${d.lines} lines (${d.size}B)`;
+      document.getElementById('preview-modal-lines').textContent = ptype === 'text'
+        ? `${d.lines} lines (${d.size}B)`
+        : `${ptype.toUpperCase()} · ${formatPreviewBytes(d.size)}`;
 
       const editBtn = document.getElementById('btn-preview-edit');
       if (editBtn) {
-        if (source && source.type === 'working') editBtn.classList.remove('hidden');
+        if (source && source.type === 'working' && !d.is_binary && ptype === 'text') editBtn.classList.remove('hidden');
         else editBtn.classList.add('hidden');
+      }
+      const copyBtn = document.getElementById('btn-copy-preview');
+      if (copyBtn) {
+        if (ptype === 'text') copyBtn.classList.remove('hidden');
+        else copyBtn.classList.add('hidden');
       }
 
       const viewport = document.getElementById('preview-code-viewport');
       viewport.innerHTML = '';
 
-      const lines = (d.content || '').split('\n');
-      lines.forEach((line, idx) => {
-        const lineRow = document.createElement('div');
-        lineRow.className = 'flex items-start hover:bg-slate-100/80 px-1 py-0.5 rounded';
-        lineRow.innerHTML = `
-          <span class="gutter-num">${idx + 1}</span>
-          <pre class="flex-1 overflow-x-auto text-slate-800 whitespace-pre">${escHtml(line)}</pre>`;
-        viewport.appendChild(lineRow);
-      });
+      if (ptype === 'docx') {
+        viewport.className = 'flex-1 overflow-auto bg-slate-100/80 p-4 sm:p-6 text-sm leading-relaxed font-sans';
+        if (d.docx_error) {
+          viewport.innerHTML = `
+            <div class="max-w-lg mx-auto my-6 bg-white border border-rose-200 rounded-2xl p-6 text-center shadow-sm">
+              <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3 font-bold text-sm border border-rose-200">DOCX</div>
+              <h4 class="text-sm font-bold text-slate-900 mb-1.5">Unable to Render Word Document</h4>
+              <p class="text-xs text-slate-600 mb-4 leading-relaxed">${escHtml(d.docx_error)}</p>
+              <button type="button" onclick="downloadPreviewFile()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Download Original File</button>
+            </div>`;
+        } else {
+          const banner = document.createElement('div');
+          banner.className = 'max-w-[48rem] mx-auto mb-3 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-indigo-50/90 border border-indigo-200 text-xs text-indigo-900';
+          banner.innerHTML = `<span class="font-medium">Word Document Preview &middot; Original <code class="font-mono font-semibold">.docx</code> bytes are preserved untouched.</span>`;
+          viewport.appendChild(banner);
+
+          const sheet = document.createElement('article');
+          sheet.className = 'docx-preview-sheet';
+          if (d.html && d.html.trim()) {
+            setSafeDocxHtml(sheet, d.html);
+          } else {
+            sheet.innerHTML = '<p class="text-slate-500 italic text-sm">This Word document contains no readable body text.</p>';
+          }
+          viewport.appendChild(sheet);
+
+          if (Array.isArray(d.warnings) && d.warnings.length > 0) {
+            const warnBox = document.createElement('div');
+            warnBox.className = 'max-w-[48rem] mx-auto mt-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800';
+            warnBox.textContent = 'Notes: ' + d.warnings.slice(0, 3).join(' | ');
+            viewport.appendChild(warnBox);
+          }
+        }
+      } else if (ptype === 'pdf') {
+        viewport.className = 'flex-1 overflow-auto bg-slate-100/80 p-3 sm:p-4 font-sans';
+        viewport.innerHTML = '<div class="p-6 text-center text-xs text-slate-500 font-medium">Loading PDF document preview...</div>';
+        document.getElementById('file-preview-modal').classList.remove('hidden');
+        try {
+          const pdfResp = await fetch(buildFileDownloadUrl(source, d.filename || filename, true), {
+            headers: workspaceHeaders(false)
+          });
+          if (pdfResp.status === 401) { await handleUnauthorizedResponse(); return; }
+          if (!pdfResp.ok) throw new Error(`HTTP ${pdfResp.status}`);
+          const pdfBlob = await pdfResp.blob();
+          previewBlobUrl = URL.createObjectURL(new Blob([pdfBlob], { type: 'application/pdf' }));
+          viewport.innerHTML = '';
+          const frame = document.createElement('iframe');
+          frame.src = previewBlobUrl;
+          frame.title = `PDF Preview: ${d.filename}`;
+          frame.className = 'w-full h-[64vh] rounded-xl border border-slate-200 bg-white shadow-sm';
+          viewport.appendChild(frame);
+          const footer = document.createElement('div');
+          footer.className = 'mt-2 flex items-center justify-between text-[11px] text-slate-500 px-1';
+          footer.innerHTML = `<span>If embedded PDF view is unavailable in your browser, download the original PDF.</span><button type="button" onclick="downloadPreviewFile()" class="text-indigo-600 hover:underline font-semibold">Download PDF</button>`;
+          viewport.appendChild(footer);
+        } catch (pdfErr) {
+          viewport.innerHTML = `
+            <div class="max-w-md mx-auto my-8 bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm">
+              <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3 font-bold text-xs border border-rose-200">PDF</div>
+              <p class="text-xs text-slate-600 mb-4">Could not open inline PDF viewer (${escHtml(pdfErr.message)}).</p>
+              <button type="button" onclick="downloadPreviewFile()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Download Original PDF</button>
+            </div>`;
+        }
+        logToTerminal(`✓ Loaded ${filename} (PDF · ${formatPreviewBytes(d.size)})`, 'success');
+        return;
+      } else if (ptype === 'binary') {
+        viewport.className = 'flex-1 overflow-auto bg-slate-50/80 p-6 font-sans';
+        const extBadge = (d.ext || '').replace(/^\./, '').toUpperCase() || 'BIN';
+        viewport.innerHTML = `
+          <div class="max-w-md mx-auto my-6 bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm">
+            <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center mx-auto mb-3 font-mono font-bold text-xs border border-slate-200">${escHtml(extBadge.slice(0, 6))}</div>
+            <h4 class="text-sm font-bold text-slate-900 mb-1.5">Binary File Preview Unavailable</h4>
+            <p class="text-xs text-slate-600 mb-4 leading-relaxed">${escHtml(d.message || 'This binary format cannot be rendered as plain text.')}</p>
+            <button type="button" onclick="downloadPreviewFile()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Download Original File (${escHtml(formatPreviewBytes(d.size))})</button>
+          </div>`;
+      } else {
+        viewport.className = 'flex-1 overflow-auto bg-slate-50/60 p-4 font-mono text-xs leading-relaxed';
+        const lines = (d.content || '').split('\n');
+        lines.forEach((line, idx) => {
+          const lineRow = document.createElement('div');
+          lineRow.className = 'flex items-start hover:bg-slate-100/80 px-1 py-0.5 rounded';
+          lineRow.innerHTML = `
+            <span class="gutter-num">${idx + 1}</span>
+            <pre class="flex-1 overflow-x-auto text-slate-800 whitespace-pre">${escHtml(line)}</pre>`;
+          viewport.appendChild(lineRow);
+        });
+      }
 
       document.getElementById('file-preview-modal').classList.remove('hidden');
-      logToTerminal(`✓ Loaded ${filename} (${d.lines} lines)`, 'success');
+      logToTerminal(ptype === 'text' ? `✓ Loaded ${filename} (${d.lines} lines)` : `✓ Loaded ${filename} (${ptype.toUpperCase()} preview)`, 'success');
     } catch (e) {
       logToTerminal('Preview error: ' + e.message, 'error');
     }
   }
 
   function closePreviewModal() {
+    revokePreviewBlobUrl();
     document.getElementById('file-preview-modal').classList.add('hidden');
   }
 
@@ -2389,17 +2975,21 @@
           <!-- Line Chunks -->
           <div class="p-2 font-mono text-xs overflow-x-auto bg-slate-50/40 max-h-72 overflow-y-auto">`;
 
-      (f.chunks || []).forEach(chk => {
-        const rowCls = chk.type === 'add' ? 'diff-row-add' : chk.type === 'del' ? 'diff-row-del' : 'diff-row-same';
-        const sign = chk.type === 'add' ? '+' : chk.type === 'del' ? '-' : ' ';
-        out += `
-          <div class="flex items-start py-0.5 px-2 ${rowCls} text-xs font-mono">
-            <span class="gutter-num">${chk.oldNum || ''}</span>
-            <span class="gutter-num">${chk.newNum || ''}</span>
-            <span class="w-4 text-center font-bold select-none shrink-0">${sign}</span>
-            <pre class="flex-1 whitespace-pre overflow-x-auto">${escHtml(chk.line)}</pre>
-          </div>`;
-      });
+      if (f.is_binary) {
+        out += `<div class="p-3 rounded-lg bg-slate-100/80 border border-slate-200 text-slate-600 font-sans text-xs">${escHtml(f.message || 'Binary file changed — line-by-line text diff unavailable.')}</div>`;
+      } else {
+        (f.chunks || []).forEach(chk => {
+          const rowCls = chk.type === 'add' ? 'diff-row-add' : chk.type === 'del' ? 'diff-row-del' : 'diff-row-same';
+          const sign = chk.type === 'add' ? '+' : chk.type === 'del' ? '-' : ' ';
+          out += `
+            <div class="flex items-start py-0.5 px-2 ${rowCls} text-xs font-mono">
+              <span class="gutter-num">${chk.oldNum || ''}</span>
+              <span class="gutter-num">${chk.newNum || ''}</span>
+              <span class="w-4 text-center font-bold select-none shrink-0">${sign}</span>
+              <pre class="flex-1 whitespace-pre overflow-x-auto">${escHtml(chk.line)}</pre>
+            </div>`;
+        });
+      }
 
       out += `</div></div>`;
     });
@@ -2666,42 +3256,78 @@
   }
 
   function buildWorkspaceFileRow(f, detail, isNested) {
-    const ext = f.split('.').pop().toLowerCase();
-    const dotColors = { cpp: 'bg-blue-500', h: 'bg-indigo-500', txt: 'bg-amber-500', py: 'bg-emerald-500' };
+    const lastSlash = f.lastIndexOf('/');
+    const baseName = lastSlash >= 0 ? f.slice(lastSlash + 1) : f;
+    const folderPart = lastSlash >= 0 ? f.slice(0, lastSlash) : '';
+    const dotIdx = baseName.lastIndexOf('.');
+    const ext = dotIdx > 0 ? baseName.slice(dotIdx + 1).toLowerCase() : '';
+    const dotColors = { cpp: 'bg-blue-500', h: 'bg-indigo-500', txt: 'bg-amber-500', py: 'bg-emerald-500', docx: 'bg-blue-600', pdf: 'bg-rose-500' };
     const dot = dotColors[ext] || 'bg-slate-400';
     const badge = getStatusBadgeMeta(detail.status);
-    const displayName = isNested ? f.split('/').pop() : f;
 
     const d = document.createElement('div');
-    d.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition text-xs font-mono group anim-in flex-wrap';
+    d.className = 'flex flex-col gap-2 p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-sm transition text-xs font-mono group anim-in';
     d.dataset.filePath = f;
 
+    // Row 1: Complete File Information (name, extension badge, relative folder path, status, size)
+    const topRow = document.createElement('div');
+    topRow.className = 'flex items-start justify-between gap-2 min-w-0 w-full';
+
     const left = document.createElement('div');
-    left.className = 'flex items-center gap-2 overflow-hidden cursor-pointer min-w-0 flex-1';
+    left.className = 'flex items-start gap-2 cursor-pointer min-w-0 flex-1';
     left.title = f;
     left.addEventListener('click', () => previewFile({ type: 'working' }, f));
 
     const dotEl = document.createElement('span');
-    dotEl.className = `w-2.5 h-2.5 rounded-full ${dot} shrink-0`;
+    dotEl.className = `w-2.5 h-2.5 rounded-full ${dot} shrink-0 mt-1`;
     left.appendChild(dotEl);
 
+    const infoStack = document.createElement('div');
+    infoStack.className = 'min-w-0 flex-1';
+
+    const titleLine = document.createElement('div');
+    titleLine.className = 'flex items-center gap-1.5 flex-wrap';
+
     const nameEl = document.createElement('span');
-    nameEl.className = 'text-slate-700 font-semibold hover:underline truncate';
-    nameEl.textContent = displayName;
-    left.appendChild(nameEl);
+    nameEl.className = 'text-slate-800 font-semibold hover:underline break-all leading-snug';
+    nameEl.textContent = baseName;
+    titleLine.appendChild(nameEl);
+
+    if (ext) {
+      const extBadge = document.createElement('span');
+      extBadge.className = 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[9px] font-mono font-bold uppercase shrink-0';
+      extBadge.textContent = `.${ext}`;
+      titleLine.appendChild(extBadge);
+    }
+    infoStack.appendChild(titleLine);
+
+    if (folderPart) {
+      const folderEl = document.createElement('div');
+      folderEl.className = 'text-[10px] text-slate-500 font-mono break-all mt-0.5';
+      folderEl.textContent = `📁 ${folderPart}/`;
+      infoStack.appendChild(folderEl);
+    }
+    left.appendChild(infoStack);
+
+    const metaRight = document.createElement('div');
+    metaRight.className = 'flex items-center gap-1.5 shrink-0 flex-wrap justify-end';
 
     const pillEl = document.createElement('span');
     pillEl.className = `px-1.5 py-0.5 rounded text-[9px] font-sans font-semibold border shrink-0 ${badge.cls}`;
     pillEl.textContent = badge.text;
-    left.appendChild(pillEl);
+    metaRight.appendChild(pillEl);
 
     const szEl = document.createElement('span');
-    szEl.className = 'text-[10px] text-slate-400 font-normal shrink-0 hidden sm:inline';
-    szEl.textContent = `${detail.size || 0}B`;
-    left.appendChild(szEl);
+    szEl.className = 'text-[10px] text-slate-500 font-normal shrink-0';
+    szEl.textContent = formatPreviewBytes(detail.size || 0);
+    metaRight.appendChild(szEl);
 
+    topRow.appendChild(left);
+    topRow.appendChild(metaRight);
+
+    // Row 2: Wrapped File Actions
     const actions = document.createElement('div');
-    actions.className = 'flex items-center gap-1 flex-wrap shrink-0';
+    actions.className = 'flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-slate-100 w-full';
 
     const makeBtn = (label, cls, title, handler) => {
       const b = document.createElement('button');
@@ -2713,16 +3339,21 @@
       return b;
     };
 
-    actions.appendChild(makeBtn('view', 'text-[11px] font-medium text-slate-500 hover:text-slate-800 px-1.5 py-0.5 rounded-md hover:bg-slate-100 transition', 'Preview file content', () => previewFile({ type: 'working' }, f)));
-    actions.appendChild(makeBtn('Edit', 'text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 px-1.5 py-0.5 rounded-md bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200/80 transition', 'Edit file inline', () => openFileEditorModal(f, false)));
-    actions.appendChild(makeBtn('History', 'text-[11px] font-semibold text-slate-700 hover:text-slate-900 px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 transition', 'View per-file commit history and restore versions', () => openFileHistoryModal(f)));
-    actions.appendChild(makeBtn('Rename', 'text-[11px] font-medium text-slate-600 hover:text-slate-900 px-1.5 py-0.5 rounded-md hover:bg-slate-100 transition', 'Rename or move file', () => openPathPromptModal('rename-file', f)));
-    actions.appendChild(makeBtn('Delete', 'text-[11px] font-medium text-rose-600 hover:text-rose-800 px-1.5 py-0.5 rounded-md hover:bg-rose-50 transition', 'Delete file from workspace', () => deleteWorkspaceEntry(f, false, true)));
+    actions.appendChild(makeBtn('View', 'text-[11px] font-medium text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded-md bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition', 'Preview file content', () => previewFile({ type: 'working' }, f)));
+    if (ext === 'docx') {
+      actions.appendChild(makeBtn('Studio', 'text-[11px] font-semibold text-indigo-700 hover:text-indigo-950 px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition', 'Open in Document Studio (Sections, Versions & Merge)', () => openInDocumentStudio(f)));
+    }
+    if (!isLikelyBinaryExt(f)) {
+      actions.appendChild(makeBtn('Edit', 'text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 px-2 py-0.5 rounded-md bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200/80 transition', 'Edit file inline', () => openFileEditorModal(f, false)));
+    }
+    actions.appendChild(makeBtn('History', 'text-[11px] font-semibold text-slate-700 hover:text-slate-900 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 transition', 'View per-file version history and restore versions', () => openFileHistoryModal(f)));
+    actions.appendChild(makeBtn('Rename', 'text-[11px] font-medium text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded-md hover:bg-slate-100 border border-transparent hover:border-slate-200 transition', 'Rename or move file', () => openPathPromptModal('rename-file', f)));
+    actions.appendChild(makeBtn('Delete', 'text-[11px] font-medium text-rose-600 hover:text-rose-800 px-2 py-0.5 rounded-md hover:bg-rose-50 border border-transparent hover:border-rose-200 transition', 'Delete file from workspace', () => deleteWorkspaceEntry(f, false, true)));
 
     if (!isNested && !f.includes('/')) {
       const shareBtn = document.createElement('button');
       shareBtn.type = 'button';
-      shareBtn.className = 'px-2 py-1 bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white font-semibold rounded-lg text-[11px] transition flex items-center gap-1 active:scale-95 border border-purple-200';
+      shareBtn.className = 'px-2 py-0.5 bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white font-semibold rounded-md text-[11px] transition flex items-center gap-1 active:scale-95 border border-purple-200';
       shareBtn.title = 'Share with friends on BranchLite Collaborate';
       shareBtn.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg><span>Share</span>`;
       shareBtn.addEventListener('click', () => openShareModalForFile(f));
@@ -2730,10 +3361,10 @@
     }
 
     if (detail.dirty !== false) {
-      actions.appendChild(makeBtn('+ Stage', 'px-2 py-1 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white font-bold rounded-lg text-[11px] transition duration-150 flex items-center gap-1 active:scale-95 border border-indigo-200 hover:border-transparent', 'Stage this file', () => quickStage(f)));
+      actions.appendChild(makeBtn('+ Stage', 'px-2 py-0.5 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white font-bold rounded-md text-[11px] transition duration-150 flex items-center gap-1 active:scale-95 border border-indigo-200 hover:border-transparent ml-auto', 'Add to Changes (Stage this file for the next saved version)', () => quickStage(f)));
     }
 
-    d.appendChild(left);
+    d.appendChild(topRow);
     d.appendChild(actions);
     return d;
   }
@@ -2806,6 +3437,9 @@
     const alertEl = document.getElementById('editor-alert');
 
     if (alertEl) alertEl.classList.add('hidden');
+    const saveBtn = document.getElementById('btn-save-editor-file');
+    if (saveBtn) saveBtn.disabled = false;
+    contentEl.disabled = false;
     editorIsNew = !!isNew;
 
     if (isNew) {
@@ -2834,6 +3468,16 @@
     if (!d || !d.success) {
       showInlineAlert('editor-alert', (d && d.message) || 'Could not load working file.', false);
       contentEl.value = '';
+      editorOriginalPath = relPath;
+      editorOriginalContent = '';
+      updateEditorStatsAndDirty();
+      return;
+    }
+    if (d.is_binary) {
+      showInlineAlert('editor-alert', 'Binary files cannot be edited inline as plain text. Use Preview & Download or Upload a replacement.', false);
+      contentEl.value = '';
+      contentEl.disabled = true;
+      if (saveBtn) saveBtn.disabled = true;
       editorOriginalPath = relPath;
       editorOriginalContent = '';
       updateEditorStatsAndDirty();
@@ -3288,6 +3932,7 @@
   let activeRepoId = collabToken ? (localStorage.getItem('bl_active_repo_id') || '') : '';
   let collabUser = null;
   let activeMainSection = 'workspace';
+  let userNavigatedSection = false;
   let authCurrentTab = 'login';
   let currentSharingFile = null;
   let currentCollabFile = null;
@@ -3364,7 +4009,7 @@
         renderUserNav();
         await fetchStatus();
         checkUnreadNotifications();
-        switchMainSection('dashboard');
+        if (!userNavigatedSection) switchMainSection('dashboard', true);
       } else {
         collabToken = null;
         collabUser = null;
@@ -3516,13 +4161,15 @@
   // ─── MAIN SECTION SWITCHER ──────────────────────────────
   let pendingAuthSection = null;
 
-  function switchMainSection(section) {
+  function switchMainSection(section, isAutoRedirect = false) {
     // Check auth BEFORE switching away from workspace so protected panels don't render empty under modal
     if (section !== 'workspace' && !collabUser) {
       pendingAuthSection = section;
       openAuthModal();
       return;
     }
+
+    if (!isAutoRedirect) userNavigatedSection = true;
 
     pendingAuthSection = null;
     activeMainSection = section;
@@ -4959,6 +5606,1383 @@
     }
     maybeShowWelcomeTour();
   });
+
+  // ═══════════════════════════════════════════════════════════════════
+  // STEP 3: DOCUMENT STUDIO FRONTEND CONTROLLER
+  // ═══════════════════════════════════════════════════════════════════
+  let currentWorkspaceMode = 'git';
+  let currentDocTab = 'editor';
+  let docStudioDocs = [];
+  let selectedDocPath = '';
+  let docSections = [];
+  let selectedSectionKey = '';
+  let docEditorOriginalText = '';
+  let docVersionsAll = [];
+  let docMergePlanData = null;
+  let docMergeResolutions = {};
+  let docMergeSectionMappings = {};
+  const docBusy = {
+    upload: false,
+    baseline: false,
+    branch: false,
+    saveSection: false,
+    compare: false,
+    mergePreview: false,
+    mergeExecute: false,
+  };
+
+  function showDocStudioAlert(msg, isSuccess = true) {
+    const el = document.getElementById('doc-studio-alert');
+    if (!el) return;
+    if (!msg) {
+      el.classList.add('hidden');
+      el.textContent = '';
+      return;
+    }
+    el.className = isSuccess
+      ? 'p-3 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-900'
+      : 'p-3 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 bg-rose-50 border-rose-200 text-rose-900';
+    el.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = msg;
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'text-[11px] font-bold px-2 py-0.5 rounded hover:bg-black/5 shrink-0';
+    closeBtn.textContent = 'Dismiss';
+    closeBtn.onclick = () => el.classList.add('hidden');
+    el.appendChild(span);
+    el.appendChild(closeBtn);
+    el.classList.remove('hidden');
+  }
+
+  function setWorkspaceMode(mode) {
+    if (mode === 'git' && currentWorkspaceMode === 'doc' && isDocSectionDirty()) {
+      if (!confirm('You have unsaved changes in Document Studio. Switch to Advanced Git View and discard unsaved section edits?')) return;
+    }
+    currentWorkspaceMode = mode === 'doc' ? 'doc' : 'git';
+    const docBtn = document.getElementById('btn-mode-doc-studio');
+    const gitBtn = document.getElementById('btn-mode-advanced-git');
+    const docPanel = document.getElementById('doc-studio-panel');
+    const gitGrid = document.getElementById('advanced-git-grid');
+
+    if (currentWorkspaceMode === 'doc') {
+      if (docPanel) docPanel.classList.remove('hidden');
+      if (gitGrid) gitGrid.classList.add('hidden');
+      if (docBtn) docBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5';
+      if (gitBtn) gitBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-indigo-700 transition flex items-center gap-1.5';
+      loadDocStudioDocuments();
+    } else {
+      if (docPanel) docPanel.classList.add('hidden');
+      if (gitGrid) gitGrid.classList.remove('hidden');
+      if (gitBtn) gitBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition flex items-center gap-1.5';
+      if (docBtn) docBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-indigo-700 transition flex items-center gap-1.5';
+      fetchStatus();
+    }
+  }
+
+  function openInDocumentStudio(filePath) {
+    selectedDocPath = filePath || '';
+    switchMainSection('workspace');
+    setWorkspaceMode('doc');
+  }
+
+  function switchDocStudioTab(tab) {
+    currentDocTab = tab;
+    const tabs = ['editor', 'compare', 'merge'];
+    tabs.forEach(t => {
+      const btn = document.getElementById(`doc-subtab-${t}`);
+      const pane = document.getElementById(`doc-pane-${t}`);
+      if (btn) {
+        btn.className = t === tab
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+      if (pane) {
+        if (t === tab) pane.classList.remove('hidden');
+        else pane.classList.add('hidden');
+      }
+    });
+    if (tab === 'compare') populateDocCompareSelectors();
+    if (tab === 'merge') renderDocMergeSelections();
+  }
+
+  function isDocSectionDirty() {
+    const ta = document.getElementById('doc-editor-textarea');
+    if (!ta || ta.disabled || !selectedSectionKey) return false;
+    return ta.value !== docEditorOriginalText;
+  }
+
+  function updateDocEditorDirtyUI() {
+    const badge = document.getElementById('doc-editor-dirty-badge');
+    if (!badge) return;
+    if (isDocSectionDirty()) badge.classList.remove('hidden');
+    else badge.classList.add('hidden');
+  }
+
+  document.getElementById('doc-editor-textarea')?.addEventListener('input', updateDocEditorDirtyUI);
+
+  function _docQuerySuffix(paramsObj) {
+    const p = new URLSearchParams(paramsObj || {});
+    if (activeRepoId && collabToken) p.set('repo_id', activeRepoId);
+    return p.toString();
+  }
+
+  async function loadDocStudioDocuments(preferredFile = '') {
+    if (preferredFile) selectedDocPath = preferredFile;
+    const listEl = document.getElementById('doc-documents-list');
+    if (listEl) listEl.innerHTML = '<div class="text-xs text-slate-400 italic py-4 text-center">Loading documents...</div>';
+
+    try {
+      const data = await workspaceApiFetch(`/api/doc/documents?${_docQuerySuffix()}`);
+      if (!data || !data.success) {
+        if (listEl) listEl.innerHTML = `<div class="text-xs text-rose-600 p-3 rounded-xl bg-rose-50 border border-rose-200">${escHtml((data && data.error) || 'Failed to load documents.')}</div>`;
+        return;
+      }
+
+      docStudioDocs = data.documents || [];
+      const curBranch = data.currentBranch || 'main';
+      const branches = data.branches || [];
+      const pill = document.getElementById('doc-studio-count-pill');
+      if (pill) pill.textContent = `${docStudioDocs.length} doc${docStudioDocs.length !== 1 ? 's' : ''}`;
+
+      const actEl = document.getElementById('doc-studio-active-branch');
+      if (actEl) actEl.textContent = curBranch;
+      const topAct = document.getElementById('doc-active-branch-badge');
+      if (topAct) topAct.textContent = curBranch;
+
+      // Populate branch selectors
+      const bSel = document.getElementById('doc-branch-select');
+      const fSel = document.getElementById('doc-versions-branch-filter');
+      const dSel = document.getElementById('doc-merge-dest-select');
+      if (bSel) {
+        bSel.innerHTML = '';
+        if (branches.length === 0) {
+          const o = document.createElement('option');
+          o.value = 'main';
+          o.textContent = 'main (not initialized)';
+          bSel.appendChild(o);
+        } else {
+          branches.forEach(b => {
+            const o = document.createElement('option');
+            o.value = b.name;
+            o.textContent = b.name + (b.name === curBranch ? ' (active)' : '');
+            if (b.name === curBranch) o.selected = true;
+            bSel.appendChild(o);
+          });
+        }
+      }
+      if (fSel) {
+        const prevF = fSel.value || 'all';
+        fSel.innerHTML = '<option value="all">All Branches</option>';
+        branches.forEach(b => {
+          const o = document.createElement('option');
+          o.value = b.name;
+          o.textContent = `Branch: ${b.name}`;
+          fSel.appendChild(o);
+        });
+        if ([...fSel.options].some(o => o.value === prevF)) fSel.value = prevF;
+      }
+      if (dSel) {
+        const prevD = dSel.value || 'main';
+        dSel.innerHTML = '';
+        if (branches.length === 0) {
+          const o = document.createElement('option');
+          o.value = 'main';
+          o.textContent = 'main';
+          dSel.appendChild(o);
+        } else {
+          branches.forEach(b => {
+            const o = document.createElement('option');
+            o.value = b.name;
+            o.textContent = b.name;
+            dSel.appendChild(o);
+          });
+          if ([...dSel.options].some(o => o.value === prevD)) dSel.value = prevD;
+          else if ([...dSel.options].some(o => o.value === 'main')) dSel.value = 'main';
+        }
+        const tBadge = document.getElementById('doc-target-dest-badge');
+        const tCard = document.getElementById('doc-studio-target-branch');
+        if (tBadge) tBadge.textContent = dSel.value || 'main';
+        if (tCard) tCard.textContent = dSel.value || 'main';
+      }
+
+      if (!selectedDocPath || !docStudioDocs.some(d => d.file_path === selectedDocPath)) {
+        selectedDocPath = docStudioDocs.length > 0 ? docStudioDocs[0].file_path : '';
+      }
+
+      renderDocDocumentsList(data.initialized, curBranch);
+
+      if (selectedDocPath) {
+        await Promise.all([loadDocSections(), loadDocVersions()]);
+      } else {
+        resetDocSectionsAndVersionsUI();
+      }
+    } catch (e) {
+      if (listEl) listEl.innerHTML = `<div class="text-xs text-rose-600 p-3">${escHtml(e.message)}</div>`;
+    }
+  }
+
+  function resetDocSectionsAndVersionsUI() {
+    docSections = [];
+    selectedSectionKey = '';
+    docEditorOriginalText = '';
+    docVersionsAll = [];
+    document.getElementById('doc-selected-file-pill').textContent = 'No document selected';
+    document.getElementById('doc-init-prompt-banner')?.classList.add('hidden');
+    document.getElementById('doc-btn-preview-full-doc')?.classList.add('hidden');
+    document.getElementById('doc-sections-list').innerHTML = '<div class="text-xs text-slate-400 italic py-6 text-center border border-dashed border-slate-200 rounded-xl">Upload or select a .docx file above to explore its sections.</div>';
+    document.getElementById('doc-versions-list').innerHTML = '<div class="text-xs text-slate-400 italic py-8 text-center border border-dashed border-slate-200 rounded-xl">Saved versions will appear here.</div>';
+    const ta = document.getElementById('doc-editor-textarea');
+    const sum = document.getElementById('doc-editor-summary');
+    const btn = document.getElementById('doc-btn-save-section');
+    if (ta) { ta.value = ''; ta.disabled = true; }
+    if (sum) { sum.value = ''; sum.disabled = true; }
+    if (btn) btn.disabled = true;
+    document.getElementById('doc-editor-sec-title').textContent = 'Select a section';
+    updateDocEditorDirtyUI();
+  }
+
+  function renderDocDocumentsList(repoInitialized, curBranch) {
+    const listEl = document.getElementById('doc-documents-list');
+    const initBanner = document.getElementById('doc-init-prompt-banner');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    if (docStudioDocs.length === 0) {
+      if (initBanner) initBanner.classList.add('hidden');
+      listEl.innerHTML = '<div class="text-xs text-slate-500 py-5 px-4 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/70">No Word (.docx) documents found in this repository yet. Click <strong>Upload DOCX</strong> above to add <code>Research_Paper.docx</code>.</div>';
+      return;
+    }
+
+    const selDoc = docStudioDocs.find(d => d.file_path === selectedDocPath);
+    if (initBanner) {
+      if (selDoc && (!repoInitialized || selDoc.version_count === 0)) initBanner.classList.remove('hidden');
+      else initBanner.classList.add('hidden');
+    }
+
+    docStudioDocs.forEach(docItem => {
+      const isSelected = docItem.file_path === selectedDocPath;
+      const card = document.createElement('div');
+      card.dataset.docPath = docItem.file_path;
+      card.className = isSelected
+        ? 'p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/50 transition flex flex-wrap items-center justify-between gap-2'
+        : 'p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 transition flex flex-wrap items-center justify-between gap-2 cursor-pointer';
+
+      const left = document.createElement('div');
+      left.className = 'min-w-0 flex-1 space-y-1';
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'flex items-center gap-2 flex-wrap';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'text-xs font-bold text-slate-900 font-mono break-all';
+      nameEl.textContent = docItem.file_path;
+      titleRow.appendChild(nameEl);
+
+      const validBadge = document.createElement('span');
+      validBadge.className = docItem.valid
+        ? 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200'
+        : 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 border border-rose-200';
+      validBadge.textContent = docItem.valid ? 'Valid DOCX' : (docItem.docx_error || 'Invalid DOCX');
+      titleRow.appendChild(validBadge);
+
+      const appCount = (docItem.approved_versions || []).length;
+      if (appCount > 0) {
+        const appBadge = document.createElement('span');
+        appBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-800 border border-purple-200';
+        appBadge.textContent = `${appCount} approved`;
+        titleRow.appendChild(appBadge);
+      }
+      left.appendChild(titleRow);
+
+      const metaRow = document.createElement('div');
+      metaRow.className = 'text-[11px] text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-0.5';
+      metaRow.textContent = `Branch: ${curBranch || 'main'} · ${docItem.sections_count || 0} sections · ${docItem.version_count || 0} version${docItem.version_count !== 1 ? 's' : ''} · ${formatPreviewBytes(docItem.size || 0)}`;
+      left.appendChild(metaRow);
+
+      const right = document.createElement('div');
+      right.className = 'flex items-center gap-1.5 shrink-0';
+
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-semibold transition';
+      prevBtn.textContent = 'Preview';
+      prevBtn.onclick = (ev) => { ev.stopPropagation(); previewFile({ type: docItem.in_working ? 'working' : 'commit', id: 'HEAD' }, docItem.file_path); };
+      right.appendChild(prevBtn);
+
+      const selBtn = document.createElement('button');
+      selBtn.type = 'button';
+      selBtn.className = isSelected
+        ? 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold'
+        : 'px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition';
+      selBtn.textContent = isSelected ? 'Selected' : 'Select';
+      selBtn.onclick = (ev) => { ev.stopPropagation(); selectDocStudioFile(docItem.file_path); };
+      right.appendChild(selBtn);
+
+      card.onclick = () => selectDocStudioFile(docItem.file_path);
+      card.appendChild(left);
+      card.appendChild(right);
+      listEl.appendChild(card);
+    });
+  }
+
+  async function selectDocStudioFile(filePath) {
+    if (filePath === selectedDocPath) return;
+    if (isDocSectionDirty()) {
+      if (!confirm('You have unsaved changes in the current section. Discard changes and switch document?')) return;
+    }
+    selectedDocPath = filePath;
+    selectedSectionKey = '';
+    docEditorOriginalText = '';
+    docMergePlanData = null;
+    docMergeResolutions = {};
+    docMergeSectionMappings = {};
+    document.getElementById('doc-merge-preview-box')?.classList.add('hidden');
+    document.getElementById('doc-merge-success-card')?.classList.add('hidden');
+    await loadDocStudioDocuments(filePath);
+  }
+
+  async function handleDocStudioUpload(ev) {
+    const file = ev && ev.target && ev.target.files && ev.target.files[0];
+    if (ev && ev.target) ev.target.value = '';
+    if (!file || docBusy.upload) return;
+    if (!file.name.toLowerCase().endsWith('.docx')) {
+      showDocStudioAlert('Please choose a valid .docx Word document.', false);
+      return;
+    }
+    docBusy.upload = true;
+    const btn = document.getElementById('doc-btn-upload-docx');
+    if (btn) btn.disabled = true;
+    showDocStudioAlert('Uploading ' + file.name + '...', true);
+
+    try {
+      const b64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve((e.target.result || '').split(',')[1] || '');
+        reader.onerror = () => reject(new Error('Could not read selected file.'));
+        reader.readAsDataURL(file);
+      });
+      const d = await workspaceApiFetch('/api/upload', {
+        method: 'POST',
+        body: JSON.stringify({ filename: file.name, content_b64: b64 })
+      });
+      if (!d || !d.success) {
+        showDocStudioAlert((d && (d.error || d.message)) || 'Upload failed.', false);
+        return;
+      }
+      if (d.status) renderState(d.status);
+      showDocStudioAlert(`Uploaded ${d.filename}. Click "Save Baseline Version 1" to initialize tracking if needed.`, true);
+      await loadDocStudioDocuments(d.filename);
+    } catch (err) {
+      showDocStudioAlert('Upload failed: ' + err.message, false);
+    } finally {
+      docBusy.upload = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function saveCurrentDocVersion(isBaseline = false) {
+    if (!selectedDocPath || docBusy.baseline) return;
+    docBusy.baseline = true;
+    const btn = document.getElementById('doc-btn-save-baseline');
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+      const summary = isBaseline ? 'Initial document baseline (Version 1)' : 'Saved document version';
+      const d = await workspaceApiFetch('/api/doc/version/save', {
+        method: 'POST',
+        body: JSON.stringify({ file: selectedDocPath, summary, auto_init: true })
+      });
+      if (!d || !d.success) {
+        showDocStudioAlert((d && d.error) || 'Could not save document version.', false);
+        return;
+      }
+      if (d.status) renderState(d.status);
+      showDocStudioAlert(`Saved ${d.version?.label || 'Version'} on branch '${d.branch}'.`, true);
+      await loadDocStudioDocuments(selectedDocPath);
+    } catch (e) {
+      showDocStudioAlert('Save failed: ' + e.message, false);
+    } finally {
+      docBusy.baseline = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Save Baseline Version 1'; }
+    }
+  }
+
+  async function createDocWorkingBranch() {
+    if (docBusy.branch) return;
+    const inp = document.getElementById('doc-new-branch-input');
+    const branchName = (inp ? inp.value : '').trim();
+    if (!branchName) {
+      showDocStudioAlert('Enter a branch name (e.g. Abstract or Keywords).', false);
+      return;
+    }
+    if (isDocSectionDirty()) {
+      if (!confirm('You have unsaved edits in the current section. Discard them and create branch?')) return;
+    }
+    docBusy.branch = true;
+    const btn = document.getElementById('doc-btn-create-branch');
+    const switchBtn = document.getElementById('doc-btn-switch-branch');
+    if (btn) { btn.disabled = true; btn.textContent = 'Creating...'; }
+    if (switchBtn) switchBtn.disabled = true;
+    try {
+      if (!currentRepoState || currentRepoState.initialized === false) {
+        if (selectedDocPath) {
+          const sv = await workspaceApiFetch('/api/doc/version/save', {
+            method: 'POST',
+            body: JSON.stringify({ file: selectedDocPath, summary: 'Initial baseline before branching', branch: 'main', auto_init: true })
+          });
+          if (!sv || !sv.success) {
+            showDocStudioAlert((sv && sv.error) || 'Initialize tracking first before creating a branch.', false);
+            return;
+          }
+          if (sv.status) renderState(sv.status);
+        }
+      }
+      const bRes = await workspaceApiFetch('/api/execute', {
+        method: 'POST',
+        body: JSON.stringify({ args: ['branch', branchName] })
+      });
+      if (!bRes || bRes.returncode !== 0) {
+        showDocStudioAlert((bRes && (bRes.stderr || bRes.error)) || 'Could not create branch.', false);
+        return;
+      }
+      const cRes = await workspaceApiFetch('/api/execute', {
+        method: 'POST',
+        body: JSON.stringify({ args: ['checkout', branchName] })
+      });
+      if (!cRes || cRes.returncode !== 0) {
+        showDocStudioAlert((cRes && (cRes.stderr || cRes.error)) || 'Created branch, but failed to switch to it.', false);
+        return;
+      }
+      if (inp) inp.value = '';
+      selectedSectionKey = '';
+      docEditorOriginalText = '';
+      await loadDocStudioDocuments(selectedDocPath);
+      if (cRes.status) renderState(cRes.status);
+      showDocStudioAlert(`Switched to new working branch '${branchName}'.`, true);
+    } catch (e) {
+      showDocStudioAlert('Branch creation error: ' + e.message, false);
+    } finally {
+      docBusy.branch = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Create Branch'; }
+      if (switchBtn) switchBtn.disabled = false;
+    }
+  }
+
+  async function switchDocWorkingBranch() {
+    if (docBusy.branch) return;
+    const sel = document.getElementById('doc-branch-select');
+    const targetBranch = sel ? sel.value : '';
+    if (!targetBranch) return;
+    if (isDocSectionDirty()) {
+      if (!confirm(`You have unsaved changes in the section editor. Discard edits and switch to '${targetBranch}'?`)) return;
+    }
+    docBusy.branch = true;
+    const btn = document.getElementById('doc-btn-switch-branch');
+    const createBtn = document.getElementById('doc-btn-create-branch');
+    if (btn) { btn.disabled = true; btn.textContent = 'Switching...'; }
+    if (createBtn) createBtn.disabled = true;
+    try {
+      const r = await workspaceApiFetch('/api/execute', {
+        method: 'POST',
+        body: JSON.stringify({ args: ['checkout', targetBranch] })
+      });
+      if (!r || r.returncode !== 0) {
+        showDocStudioAlert((r && (r.stderr || r.error)) || 'Could not switch branch.', false);
+        return;
+      }
+      selectedSectionKey = '';
+      docEditorOriginalText = '';
+      await loadDocStudioDocuments(selectedDocPath);
+      if (r.status) renderState(r.status);
+      showDocStudioAlert(`Active Branch is now '${targetBranch}'.`, true);
+    } catch (e) {
+      showDocStudioAlert('Switch branch error: ' + e.message, false);
+    } finally {
+      docBusy.branch = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Switch Branch'; }
+      if (createBtn) createBtn.disabled = false;
+    }
+  }
+
+  async function loadDocSections() {
+    if (!selectedDocPath) return;
+    const pill = document.getElementById('doc-selected-file-pill');
+    if (pill) pill.textContent = selectedDocPath;
+    document.getElementById('doc-btn-preview-full-doc')?.classList.remove('hidden');
+
+    const listEl = document.getElementById('doc-sections-list');
+    const warnEl = document.getElementById('doc-sections-warnings');
+    if (listEl) listEl.innerHTML = '<div class="text-xs text-slate-400 italic py-4 text-center">Extracting sections...</div>';
+
+    const srcType = (docStudioDocs.find(d => d.file_path === selectedDocPath)?.in_working === false) ? 'commit' : 'working';
+    const srcId = srcType === 'commit' ? 'HEAD' : '';
+    const d = await workspaceApiFetch(`/api/doc/sections?${_docQuerySuffix({ file: selectedDocPath, type: srcType, id: srcId })}`);
+    if (!d || !d.success) {
+      if (listEl) listEl.innerHTML = `<div class="text-xs text-rose-600 p-3 rounded-xl bg-rose-50 border border-rose-200">${escHtml((d && d.error) || 'Could not read document sections.')}</div>`;
+      return;
+    }
+
+    docSections = d.sections || [];
+    if (warnEl) {
+      if (Array.isArray(d.warnings) && d.warnings.length > 0) {
+        warnEl.textContent = d.warnings.join(' ');
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+    }
+
+    if (!selectedSectionKey || !docSections.some(s => s.section_key === selectedSectionKey)) {
+      const firstBody = docSections.find(s => !s.is_preamble) || docSections[0];
+      selectedSectionKey = firstBody ? firstBody.section_key : '';
+    }
+    renderDocSectionsList();
+    populateSectionEditor();
+  }
+
+  function renderDocSectionsList() {
+    const listEl = document.getElementById('doc-sections-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    if (docSections.length === 0) {
+      listEl.innerHTML = '<div class="text-xs text-slate-400 italic py-4 text-center">No sections detected in this document.</div>';
+      return;
+    }
+
+    docSections.forEach(sec => {
+      const isActive = sec.section_key === selectedSectionKey;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.sectionKey = sec.section_key;
+      btn.className = isActive
+        ? 'w-full text-left p-2.5 rounded-xl border-2 border-indigo-500 bg-indigo-50/70 transition space-y-1'
+        : 'w-full text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 transition space-y-1';
+
+      const top = document.createElement('div');
+      top.className = 'flex items-center justify-between gap-2';
+      const title = document.createElement('span');
+      title.className = 'text-xs font-bold text-slate-900 break-words';
+      title.textContent = sec.section_title;
+      top.appendChild(title);
+
+      const badge = document.createElement('span');
+      if (sec.is_preamble) {
+        badge.className = 'px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0';
+        badge.textContent = 'Preamble';
+      } else if (sec.unstyled_fallback) {
+        badge.className = 'px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-100 text-amber-800 border border-amber-200 shrink-0';
+        badge.textContent = 'Fallback Heading';
+      } else {
+        badge.className = 'px-1.5 py-0.5 rounded text-[9px] font-semibold bg-indigo-100 text-indigo-700 border border-indigo-200 shrink-0';
+        badge.textContent = sec.heading_style || `H${sec.level || 1}`;
+      }
+      top.appendChild(badge);
+
+      const meta = document.createElement('div');
+      meta.className = 'text-[10px] text-slate-500 flex flex-wrap gap-2';
+      meta.textContent = `${sec.paragraph_count || 0} para · ${sec.table_count || 0} tbl · ${sec.image_count || 0} img`;
+
+      btn.appendChild(top);
+      btn.appendChild(meta);
+      btn.onclick = () => selectDocSection(sec.section_key);
+      listEl.appendChild(btn);
+    });
+  }
+
+  function selectDocSection(secKey) {
+    if (secKey === selectedSectionKey) return;
+    if (isDocSectionDirty()) {
+      if (!confirm('You have unsaved changes in this section. Discard them and switch sections?')) return;
+    }
+    selectedSectionKey = secKey;
+    renderDocSectionsList();
+    populateSectionEditor();
+  }
+
+  function populateSectionEditor() {
+    const sec = docSections.find(s => s.section_key === selectedSectionKey);
+    const titleEl = document.getElementById('doc-editor-sec-title');
+    const metaEl = document.getElementById('doc-editor-sec-meta');
+    const ta = document.getElementById('doc-editor-textarea');
+    const sum = document.getElementById('doc-editor-summary');
+    const saveBtn = document.getElementById('doc-btn-save-section');
+
+    if (!sec) {
+      if (titleEl) titleEl.textContent = 'Select a section';
+      if (metaEl) metaEl.textContent = 'Choose a section on the left to edit cleanly.';
+      if (ta) { ta.value = ''; ta.disabled = true; }
+      if (sum) { sum.value = ''; sum.disabled = true; }
+      if (saveBtn) saveBtn.disabled = true;
+      docEditorOriginalText = '';
+      updateDocEditorDirtyUI();
+      return;
+    }
+
+    if (titleEl) titleEl.textContent = sec.section_title;
+    if (metaEl) {
+      const extra = [];
+      if (sec.table_count > 0) extra.push(`${sec.table_count} table${sec.table_count > 1 ? 's' : ''} preserved`);
+      if (sec.image_count > 0) extra.push(`${sec.image_count} image${sec.image_count > 1 ? 's' : ''} preserved`);
+      metaEl.textContent = `Section #${sec.order} (${sec.heading_style || 'Section'})${extra.length ? ' · ' + extra.join(', ') : ''}`;
+    }
+    docEditorOriginalText = sec.body_text || '';
+    if (ta) { ta.value = docEditorOriginalText; ta.disabled = false; }
+    if (sum) { sum.value = ''; sum.disabled = false; }
+    if (saveBtn) saveBtn.disabled = false;
+    updateDocEditorDirtyUI();
+  }
+
+  async function promptNewDocSection() {
+    if (!selectedDocPath) {
+      showDocStudioAlert('Select a .docx document first before adding a section.', false);
+      return;
+    }
+    const rawTitle = prompt('Enter the new section title (e.g. Future Work):');
+    if (!rawTitle || !rawTitle.trim()) return;
+    const title = rawTitle.trim();
+    const key = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'new_section';
+    const d = await workspaceApiFetch('/api/doc/section/edit', {
+      method: 'POST',
+      body: JSON.stringify({
+        file: selectedDocPath,
+        section_key: key,
+        new_title: title,
+        new_text: 'Draft text for ' + title + '.',
+        create_if_missing: true,
+        summary: `Added section '${title}'`
+      })
+    });
+    if (!d || !d.success) {
+      showDocStudioAlert((d && d.error) || 'Could not add section.', false);
+      return;
+    }
+    if (d.status) renderState(d.status);
+    selectedSectionKey = key;
+    showDocStudioAlert(`Added section '${title}' and saved ${d.version?.label || 'new version'}.`, true);
+    await loadDocStudioDocuments(selectedDocPath);
+  }
+
+  async function saveSelectedSectionEdit() {
+    if (!selectedDocPath || !selectedSectionKey || docBusy.saveSection) return;
+    const ta = document.getElementById('doc-editor-textarea');
+    const sum = document.getElementById('doc-editor-summary');
+    const saveBtn = document.getElementById('doc-btn-save-section');
+    const sec = docSections.find(s => s.section_key === selectedSectionKey);
+    const newText = ta ? ta.value : '';
+    const summaryText = (sum && sum.value.trim()) ? sum.value.trim() : `Updated ${sec ? sec.section_title : selectedSectionKey}`;
+
+    docBusy.saveSection = true;
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving Version...'; }
+    try {
+      const d = await workspaceApiFetch('/api/doc/section/edit', {
+        method: 'POST',
+        body: JSON.stringify({
+          file: selectedDocPath,
+          section_key: selectedSectionKey,
+          new_text: newText,
+          summary: summaryText
+        })
+      });
+      if (!d || !d.success) {
+        showDocStudioAlert((d && d.error) || 'Could not save section changes.', false);
+        return;
+      }
+      docEditorOriginalText = newText;
+      updateDocEditorDirtyUI();
+      if (sum) sum.value = '';
+      if (d.status) renderState(d.status);
+      showDocStudioAlert(`Saved ${d.version?.label || 'Version'} on branch '${d.branch}'.`, true);
+      await loadDocStudioDocuments(selectedDocPath);
+    } catch (e) {
+      showDocStudioAlert('Error saving section: ' + e.message, false);
+    } finally {
+      docBusy.saveSection = false;
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save Version'; }
+    }
+  }
+
+  function previewSelectedDocFull() {
+    if (!selectedDocPath) return;
+    previewFile({ type: 'working' }, selectedDocPath);
+  }
+
+  async function loadDocVersions() {
+    if (!selectedDocPath) return;
+    const branchFilter = document.getElementById('doc-versions-branch-filter')?.value || 'all';
+    const listEl = document.getElementById('doc-versions-list');
+    if (listEl) listEl.innerHTML = '<div class="text-xs text-slate-400 italic py-4 text-center">Loading version timeline...</div>';
+
+    const dAll = await workspaceApiFetch(`/api/doc/versions?${_docQuerySuffix({ file: selectedDocPath, branch: 'all' })}`);
+    if (dAll && dAll.success) {
+      docVersionsAll = dAll.versions || [];
+    }
+
+    const d = branchFilter === 'all'
+      ? dAll
+      : await workspaceApiFetch(`/api/doc/versions?${_docQuerySuffix({ file: selectedDocPath, branch: branchFilter })}`);
+
+    if (!d || !d.success) {
+      if (listEl) listEl.innerHTML = `<div class="text-xs text-rose-600 p-3">${escHtml((d && d.error) || 'Failed to load version history.')}</div>`;
+      return;
+    }
+
+    const versions = d.versions || [];
+    renderDocVersionsTimeline(versions);
+    populateDocCompareSelectors();
+    renderDocMergeSelections();
+  }
+
+  function renderDocVersionsTimeline(versions) {
+    const listEl = document.getElementById('doc-versions-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    if (versions.length === 0) {
+      listEl.innerHTML = '<div class="text-xs text-slate-500 py-6 px-4 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/70">No saved versions yet for this filter. Click <strong>Save Baseline Version 1</strong> or edit a section to create Version 1.</div>';
+      return;
+    }
+
+    versions.forEach(v => {
+      const card = document.createElement('div');
+      card.dataset.commitId = v.commit_id;
+      card.className = v.is_approved
+        ? 'p-3 rounded-xl border-2 border-emerald-400 bg-emerald-50/40 space-y-2'
+        : 'p-3 rounded-xl border border-slate-200 bg-white space-y-2';
+
+      const hdr = document.createElement('div');
+      hdr.className = 'flex flex-wrap items-center justify-between gap-1.5';
+
+      const leftTags = document.createElement('div');
+      leftTags.className = 'flex items-center gap-1.5 flex-wrap';
+
+      const verLbl = document.createElement('span');
+      verLbl.className = 'text-xs font-extrabold text-slate-900';
+      verLbl.textContent = v.label || `Version ${v.version_num || 1}`;
+      leftTags.appendChild(verLbl);
+
+      const brPill = document.createElement('span');
+      brPill.className = 'px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+      brPill.textContent = v.branch_name || 'main';
+      leftTags.appendChild(brPill);
+
+      if (v.section_title) {
+        const secPill = document.createElement('span');
+        secPill.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200';
+        secPill.textContent = v.section_title;
+        leftTags.appendChild(secPill);
+      }
+
+      if (v.is_approved) {
+        const appPill = document.createElement('span');
+        appPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+        appPill.textContent = 'Approved Version';
+        leftTags.appendChild(appPill);
+      }
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'text-[10px] text-slate-400 font-mono';
+      timeEl.textContent = formatTime(v.created_at || v.time || '');
+
+      hdr.appendChild(leftTags);
+      hdr.appendChild(timeEl);
+
+      const summaryEl = document.createElement('p');
+      summaryEl.className = 'text-xs text-slate-700';
+      summaryEl.textContent = v.summary || 'Saved document version';
+
+      const authorEl = document.createElement('div');
+      authorEl.className = 'text-[11px] text-slate-500';
+      authorEl.textContent = `Author: ${v.author_name || 'Workspace User'}`;
+
+      const actRow = document.createElement('div');
+      actRow.className = 'flex flex-wrap items-center gap-1.5 pt-1';
+
+      const mkBtn = (text, cls, handler) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = cls;
+        b.textContent = text;
+        b.onclick = handler;
+        return b;
+      };
+
+      actRow.appendChild(mkBtn('Preview', 'px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition', () => previewFile({ type: 'commit', id: v.commit_id }, selectedDocPath)));
+      actRow.appendChild(mkBtn('Compare', 'px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition', () => openDocCompareWith(`branch:${document.getElementById('doc-merge-dest-select')?.value || 'main'}`, `commit:${v.commit_id}`)));
+
+      if ((v.branch_name || 'main') !== (document.getElementById('doc-merge-dest-select')?.value || 'main')) {
+        actRow.appendChild(mkBtn(
+          v.is_approved ? 'Approved ✓' : 'Approve Version',
+          v.is_approved
+            ? 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition'
+            : 'px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white border border-purple-200 text-[11px] font-semibold transition',
+          () => approveDocVersion(v.commit_id, v.branch_name, v.section_key, v.section_title, !v.is_approved)
+        ));
+      }
+
+      const techDetails = document.createElement('details');
+      techDetails.className = 'text-[10px] text-slate-500 pt-1';
+      techDetails.innerHTML = `<summary class="cursor-pointer font-semibold hover:text-slate-700">Technical Details</summary><div class="mt-1 p-2 rounded-lg bg-slate-50 border border-slate-200 font-mono space-y-0.5 break-all"><div>Commit ID: ${escHtml(v.commit_id)}</div><div>Blob Hash: ${escHtml(v.blob_hash || '—')}</div><div>Section Key: ${escHtml(v.section_key || 'document')}</div></div>`;
+
+      card.appendChild(hdr);
+      card.appendChild(summaryEl);
+      card.appendChild(authorEl);
+      card.appendChild(actRow);
+      card.appendChild(techDetails);
+      listEl.appendChild(card);
+    });
+  }
+
+  async function approveDocVersion(commitId, branchName, sectionKey, sectionTitle, approved = true) {
+    if (!selectedDocPath || !commitId) return;
+    const d = await workspaceApiFetch('/api/doc/version/approve', {
+      method: 'POST',
+      body: JSON.stringify({
+        file: selectedDocPath,
+        commit_id: commitId,
+        branch: branchName,
+        section_key: sectionKey || '',
+        section_title: sectionTitle || '',
+        approved
+      })
+    });
+    if (!d || !d.success) {
+      showDocStudioAlert((d && d.error) || 'Failed to update approval.', false);
+      return;
+    }
+    showDocStudioAlert(approved ? `Marked '${branchName}' version as Approved for Merge.` : `Cleared approval on '${branchName}'.`, true);
+    await loadDocStudioDocuments(selectedDocPath);
+  }
+
+  function populateDocCompareSelectors() {
+    const selA = document.getElementById('doc-compare-source-a');
+    const selB = document.getElementById('doc-compare-source-b');
+    if (!selA || !selB) return;
+
+    const prevA = selA.value;
+    const prevB = selB.value;
+    selA.innerHTML = '';
+    selB.innerHTML = '';
+
+    const branches = (currentRepoState && currentRepoState.branches) || [];
+    const fill = (sel) => {
+      branches.forEach(b => {
+        const o = document.createElement('option');
+        o.value = `branch:${b.name}`;
+        o.textContent = `Branch Latest: ${b.name}`;
+        sel.appendChild(o);
+      });
+      docVersionsAll.forEach(v => {
+        const o = document.createElement('option');
+        o.value = `commit:${v.commit_id}`;
+        o.textContent = `${v.branch_name || 'main'} · ${v.label || 'Version'} — ${(v.summary || '').slice(0, 32)}`;
+        sel.appendChild(o);
+      });
+      const ow = document.createElement('option');
+      ow.value = 'working:';
+      ow.textContent = 'Current Working Document';
+      sel.appendChild(ow);
+    };
+    fill(selA);
+    fill(selB);
+
+    if (prevA && [...selA.options].some(o => o.value === prevA)) selA.value = prevA;
+    if (prevB && [...selB.options].some(o => o.value === prevB)) selB.value = prevB;
+    else selB.value = 'working:';
+  }
+
+  function openDocCompareWith(srcAStr, srcBStr) {
+    switchDocStudioTab('compare');
+    const selA = document.getElementById('doc-compare-source-a');
+    const selB = document.getElementById('doc-compare-source-b');
+    if (selA && [...selA.options].some(o => o.value === srcAStr)) selA.value = srcAStr;
+    if (selB && [...selB.options].some(o => o.value === srcBStr)) selB.value = srcBStr;
+    runDocVersionComparison();
+  }
+
+  function _parseDocSourceVal(val) {
+    const idx = (val || '').indexOf(':');
+    if (idx < 0) return { type: 'working', id: '' };
+    return { type: val.slice(0, idx), id: val.slice(idx + 1) };
+  }
+
+  async function runDocVersionComparison() {
+    if (!selectedDocPath || docBusy.compare) return;
+    const selA = document.getElementById('doc-compare-source-a');
+    const selB = document.getElementById('doc-compare-source-b');
+    const btn = document.getElementById('doc-btn-run-compare');
+    const sumEl = document.getElementById('doc-compare-summary');
+    const resEl = document.getElementById('doc-compare-results');
+    if (!selA || !selB || !resEl) return;
+
+    docBusy.compare = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'Comparing...'; }
+    resEl.innerHTML = '<div class="text-xs text-slate-400 italic py-6 text-center">Comparing sections...</div>';
+    try {
+      const d = await workspaceApiFetch('/api/doc/section/compare', {
+        method: 'POST',
+        body: JSON.stringify({
+          file: selectedDocPath,
+          sourceA: _parseDocSourceVal(selA.value),
+          sourceB: _parseDocSourceVal(selB.value),
+        })
+      });
+      if (!d || !d.success) {
+        if (sumEl) sumEl.classList.add('hidden');
+        resEl.innerHTML = `<div class="text-xs text-rose-600 p-3 rounded-xl bg-rose-50 border border-rose-200">${escHtml((d && d.error) || 'Comparison failed.')}</div>`;
+        return;
+      }
+
+      const sm = d.summary || {};
+      if (sumEl) {
+        sumEl.innerHTML = `
+          <span class="px-2.5 py-1 rounded-full font-semibold bg-amber-100 text-amber-800 border border-amber-200">${sm.modified || 0} Changed</span>
+          <span class="px-2.5 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">${sm.added || 0} Added</span>
+          <span class="px-2.5 py-1 rounded-full font-semibold bg-rose-100 text-rose-800 border border-rose-200">${sm.removed || 0} Removed</span>
+          <span class="px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-700 border border-slate-200">${sm.unchanged || 0} Unchanged</span>`;
+        sumEl.classList.remove('hidden');
+      }
+
+      resEl.innerHTML = '';
+      (d.sections || []).forEach(sec => {
+        const card = document.createElement('div');
+        card.className = sec.status === 'unchanged'
+          ? 'rounded-xl border border-slate-200 bg-slate-50/70 p-3'
+          : 'rounded-xl border border-indigo-200 bg-white p-3 space-y-2 shadow-2xs';
+
+        const statusCls = {
+          modified: 'bg-amber-100 text-amber-800 border-amber-200',
+          added: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+          removed: 'bg-rose-100 text-rose-800 border-rose-200',
+          unchanged: 'bg-slate-100 text-slate-600 border-slate-200',
+        }[sec.status] || 'bg-slate-100 text-slate-600 border-slate-200';
+
+        const hdr = document.createElement('div');
+        hdr.className = 'flex items-center justify-between gap-2';
+        hdr.innerHTML = `<span class="text-xs font-bold text-slate-900">${escHtml(sec.section_title)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${statusCls}">${escHtml(sec.status)}</span>`;
+        card.appendChild(hdr);
+
+        if (sec.status !== 'unchanged') {
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs';
+          grid.innerHTML = `
+            <div class="p-2.5 rounded-lg bg-rose-50/50 border border-rose-200/80">
+              <div class="text-[10px] font-bold uppercase text-rose-700 mb-1">Before (Base / A)</div>
+              <div class="text-slate-700 whitespace-pre-wrap break-words">${escHtml(sec.text_a || '(Not present)')}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-emerald-50/50 border border-emerald-200/80">
+              <div class="text-[10px] font-bold uppercase text-emerald-700 mb-1">After (Target / B)</div>
+              <div class="text-slate-800 whitespace-pre-wrap break-words">${escHtml(sec.text_b || '(Removed)')}</div>
+            </div>`;
+          card.appendChild(grid);
+        }
+        resEl.appendChild(card);
+      });
+    } catch (e) {
+      resEl.innerHTML = `<div class="text-xs text-rose-600 p-3">${escHtml(e.message)}</div>`;
+    } finally {
+      docBusy.compare = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Compare Versions'; }
+    }
+  }
+
+  function renderDocMergeSelections() {
+    const destBranch = document.getElementById('doc-merge-dest-select')?.value || 'main';
+    const tBadge = document.getElementById('doc-target-dest-badge');
+    const tCard = document.getElementById('doc-studio-target-branch');
+    if (tBadge) tBadge.textContent = destBranch;
+    if (tCard) tCard.textContent = destBranch;
+
+    const listEl = document.getElementById('doc-merge-selections-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    const branches = ((currentRepoState && currentRepoState.branches) || []).filter(b => b.name !== destBranch && b.tip);
+    if (!selectedDocPath || branches.length === 0) {
+      listEl.innerHTML = '<div class="text-xs text-slate-400 italic py-2">Create and save versions on a working branch (e.g. Abstract or Keywords) before merging.</div>';
+      return;
+    }
+
+    const docItem = docStudioDocs.find(d => d.file_path === selectedDocPath);
+    const approvedByBranch = {};
+    ((docItem && docItem.approved_versions) || []).forEach(av => { approvedByBranch[av.branch_name] = av; });
+
+    branches.forEach(b => {
+      const brVersions = docVersionsAll.filter(v => v.branch_name === b.name);
+      const appVer = approvedByBranch[b.name];
+      const defaultVer = appVer || brVersions[0];
+      if (!defaultVer) return;
+
+      const row = document.createElement('div');
+      row.dataset.mergeBranch = b.name;
+      row.className = 'p-2.5 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs';
+
+      const chkWrap = document.createElement('label');
+      chkWrap.className = 'flex items-center gap-2 font-semibold text-slate-900 cursor-pointer';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.className = 'doc-merge-branch-chk rounded border-slate-300 text-indigo-600 focus:ring-indigo-500';
+      chk.value = b.name;
+      chk.checked = !!appVer;
+      chkWrap.appendChild(chk);
+      const lblTxt = document.createElement('span');
+      lblTxt.textContent = b.name;
+      chkWrap.appendChild(lblTxt);
+
+      if (appVer) {
+        const appPill = document.createElement('span');
+        appPill.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+        appPill.textContent = 'Approved';
+        chkWrap.appendChild(appPill);
+      }
+
+      const selectors = document.createElement('div');
+      selectors.className = 'flex flex-wrap items-center gap-1.5 flex-1 justify-end min-w-0';
+
+      const verSel = document.createElement('select');
+      verSel.className = 'doc-merge-ver-select bg-slate-50 text-slate-800 text-[11px] rounded-lg border border-slate-300 px-2 py-1 outline-none max-w-[200px]';
+      brVersions.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.commit_id;
+        opt.dataset.sectionKey = v.section_key || '';
+        opt.textContent = `${v.label || 'Version'}${v.is_approved ? ' ★ Approved' : ''}`;
+        if (v.commit_id === defaultVer.commit_id) opt.selected = true;
+        verSel.appendChild(opt);
+      });
+
+      const secSel = document.createElement('select');
+      secSel.className = 'doc-merge-sec-select bg-slate-50 text-slate-800 text-[11px] rounded-lg border border-slate-300 px-2 py-1 outline-none max-w-[180px]';
+      const autoOpt = document.createElement('option');
+      autoOpt.value = '';
+      autoOpt.textContent = 'Auto-detect changed sections';
+      secSel.appendChild(autoOpt);
+      docSections.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.section_key;
+        opt.textContent = `Section: ${s.section_title}`;
+        secSel.appendChild(opt);
+      });
+      if (defaultVer.section_key && [...secSel.options].some(o => o.value === defaultVer.section_key)) {
+        secSel.value = defaultVer.section_key;
+      }
+
+      verSel.onchange = () => {
+        const chosen = verSel.options[verSel.selectedIndex];
+        const sk = chosen ? chosen.dataset.sectionKey : '';
+        if (sk && [...secSel.options].some(o => o.value === sk)) secSel.value = sk;
+      };
+
+      selectors.appendChild(verSel);
+      selectors.appendChild(secSel);
+      row.appendChild(chkWrap);
+      row.appendChild(selectors);
+      listEl.appendChild(row);
+    });
+  }
+
+  function _collectDocMergeSelections() {
+    const rows = document.querySelectorAll('#doc-merge-selections-list [data-merge-branch]');
+    const picks = [];
+    rows.forEach(r => {
+      const chk = r.querySelector('.doc-merge-branch-chk');
+      if (chk && chk.checked) {
+        const verSel = r.querySelector('.doc-merge-ver-select');
+        const secSel = r.querySelector('.doc-merge-sec-select');
+        picks.push({
+          branch: chk.value,
+          commit_id: verSel ? verSel.value : '',
+          section_key: secSel ? secSel.value : '',
+        });
+      }
+    });
+    return picks;
+  }
+
+  async function previewDocSectionMerge() {
+    if (!selectedDocPath || docBusy.mergePreview) return;
+    const selections = _collectDocMergeSelections();
+    const destBranch = document.getElementById('doc-merge-dest-select')?.value || 'main';
+    const box = document.getElementById('doc-merge-preview-box');
+    const btn = document.getElementById('doc-btn-doc-merge-preview');
+    if (selections.length === 0) {
+      showDocStudioAlert('Select at least one branch version to preview changes.', false);
+      return;
+    }
+
+    docBusy.mergePreview = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'Analyzing...'; }
+    document.getElementById('doc-merge-success-card')?.classList.add('hidden');
+    try {
+      const d = await workspaceApiFetch('/api/doc/merge/preview', {
+        method: 'POST',
+        body: JSON.stringify({
+          file: selectedDocPath,
+          destination_branch: destBranch,
+          selections,
+          resolutions: docMergeResolutions,
+          section_mappings: docMergeSectionMappings,
+        })
+      });
+      if (!d || !d.success) {
+        showDocStudioAlert((d && d.error) || 'Could not preview merge.', false);
+        return;
+      }
+      docMergePlanData = d;
+      renderDocMergePreviewBox(d, destBranch);
+    } catch (e) {
+      showDocStudioAlert('Merge preview error: ' + e.message, false);
+    } finally {
+      docBusy.mergePreview = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Preview Changes'; }
+    }
+  }
+
+  function renderDocMergePreviewBox(d, destBranch) {
+    const box = document.getElementById('doc-merge-preview-box');
+    if (!box) return;
+    box.innerHTML = '';
+    box.classList.remove('hidden');
+
+    const statusBanner = document.createElement('div');
+    statusBanner.className = d.can_merge
+      ? 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold'
+      : 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold';
+    statusBanner.textContent = d.can_merge
+      ? `Merge Ready — Approved sections will update '${destBranch}' cleanly while preserving all unrelated sections.`
+      : `Action Required — Resolve ${(d.conflicts || []).length} conflict(s) and ${(d.uncertain_mappings || []).length} uncertain section mapping(s) before merging.`;
+    box.appendChild(statusBanner);
+
+    // Sections to update
+    const actions = d.planned_actions || [];
+    if (actions.length > 0) {
+      const updCard = document.createElement('div');
+      updCard.className = 'p-3 rounded-xl bg-white border border-slate-200 space-y-2';
+      updCard.innerHTML = '<div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Sections That Will Change</div>';
+      actions.forEach(a => {
+        const item = document.createElement('div');
+        item.className = 'p-2 rounded-lg bg-indigo-50/50 border border-indigo-200/70 text-xs space-y-1';
+        item.innerHTML = `<div class="flex items-center justify-between gap-2"><strong class="text-slate-900">${escHtml(a.section_title)}</strong><span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-indigo-200 text-indigo-700">${escHtml(a.action)} · ${escHtml(a.branch || 'resolved')}</span></div><div class="text-[11px] text-slate-600 line-clamp-2">${escHtml((a.preview || '').slice(0, 180))}</div>`;
+        updCard.appendChild(item);
+      });
+      box.appendChild(updCard);
+    }
+
+    // Untouched sections
+    const untouched = d.untouched_sections || [];
+    if (untouched.length > 0) {
+      const keepCard = document.createElement('div');
+      keepCard.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs';
+      keepCard.innerHTML = `<div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Sections Kept Untouched</div><div class="text-slate-700">${untouched.map(u => escHtml(u.section_title)).join(', ')}</div>`;
+      box.appendChild(keepCard);
+    }
+
+    // Uncertain section mappings
+    (d.uncertain_mappings || []).forEach(um => {
+      const mCard = document.createElement('div');
+      mCard.dataset.mappingId = um.mapping_id;
+      mCard.className = 'p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2 text-xs';
+      mCard.innerHTML = `<div class="font-bold text-amber-900">Uncertain Section Match: ${escHtml(um.source_section_title)} (from ${escHtml(um.branch)})</div><p class="text-[11px] text-amber-800">${escHtml(um.reason)}</p>`;
+      const sel = document.createElement('select');
+      sel.className = 'w-full bg-white text-slate-800 text-xs rounded-lg border border-amber-300 px-2.5 py-1.5 outline-none';
+      sel.innerHTML = '<option value="">-- Select target section in destination --</option>';
+      (um.available_targets || []).forEach(t => {
+        const o = document.createElement('option');
+        o.value = t.section_key;
+        o.textContent = t.section_title;
+        if (docMergeSectionMappings[um.mapping_id] === t.section_key) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.onchange = () => {
+        if (sel.value) docMergeSectionMappings[um.mapping_id] = sel.value;
+        else delete docMergeSectionMappings[um.mapping_id];
+        previewDocSectionMerge();
+      };
+      mCard.appendChild(sel);
+      box.appendChild(mCard);
+    });
+
+    // Conflicts detected
+    (d.conflicts || []).forEach(cf => {
+      const cCard = document.createElement('div');
+      cCard.dataset.conflictId = cf.conflict_id;
+      cCard.className = 'p-3.5 rounded-xl bg-rose-50/90 border border-rose-300 space-y-2.5 text-xs';
+      cCard.innerHTML = `<div class="font-bold text-rose-900">Conflict in Section: ${escHtml(cf.section_title)}</div><p class="text-[11px] text-rose-800">${escHtml(cf.reason)}</p>`;
+
+      const previewGrid = document.createElement('div');
+      previewGrid.className = 'grid grid-cols-1 md:grid-cols-2 gap-2';
+      previewGrid.innerHTML = `
+        <div class="p-2 rounded-lg bg-white border border-rose-200"><div class="text-[10px] font-bold uppercase text-slate-500 mb-1">Current Main</div><div class="text-[11px] text-slate-700 whitespace-pre-wrap break-words">${escHtml(cf.dest_text || '')}</div></div>
+        <div class="p-2 rounded-lg bg-white border border-indigo-200"><div class="text-[10px] font-bold uppercase text-indigo-700 mb-1">Branch (${escHtml((cf.candidates[0] && cf.candidates[0].branch) || 'Source')})</div><div class="text-[11px] text-slate-800 whitespace-pre-wrap break-words">${escHtml((cf.candidates[0] && cf.candidates[0].text) || '')}</div></div>`;
+      cCard.appendChild(previewGrid);
+
+      const controls = document.createElement('div');
+      controls.className = 'space-y-2';
+
+      const customArea = document.createElement('textarea');
+      customArea.rows = 3;
+      customArea.placeholder = 'Enter custom combined section text...';
+      customArea.className = 'hidden w-full bg-white text-slate-800 text-xs rounded-lg border border-slate-300 p-2 outline-none';
+
+      const btnRow = document.createElement('div');
+      btnRow.className = 'flex flex-wrap items-center gap-2';
+
+      const saveCustomBtn = document.createElement('button');
+      saveCustomBtn.type = 'button';
+      saveCustomBtn.className = 'hidden px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold';
+      saveCustomBtn.textContent = 'Apply Custom Text';
+      saveCustomBtn.onclick = () => {
+        docMergeResolutions[cf.conflict_id] = { choice: 'custom', custom_text: customArea.value };
+        previewDocSectionMerge();
+      };
+
+      const applyChoice = (choice, branchVal = '') => {
+        if (choice === 'custom') {
+          customArea.classList.remove('hidden');
+          saveCustomBtn.classList.remove('hidden');
+          if (!customArea.value) customArea.value = cf.candidates[0]?.text || cf.dest_text || '';
+          customArea.focus();
+          return;
+        }
+        customArea.classList.add('hidden');
+        saveCustomBtn.classList.add('hidden');
+        docMergeResolutions[cf.conflict_id] = choice === 'use_branch' ? { choice: 'use_branch', branch: branchVal } : { choice: 'keep_main' };
+        previewDocSectionMerge();
+      };
+
+      const mkResBtn = (lbl, choice, branchVal = '') => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-slate-800 border border-slate-300 text-[11px] font-semibold transition';
+        b.textContent = lbl;
+        b.onclick = () => applyChoice(choice, branchVal);
+        return b;
+      };
+
+      btnRow.appendChild(mkResBtn('Keep Main', 'keep_main'));
+      (cf.candidates || []).forEach(cand => {
+        btnRow.appendChild(mkResBtn(`Use Branch (${cand.branch})`, 'use_branch', cand.branch));
+      });
+      btnRow.appendChild(mkResBtn('Custom Resolution', 'custom'));
+
+      controls.appendChild(btnRow);
+      controls.appendChild(customArea);
+      controls.appendChild(saveCustomBtn);
+      cCard.appendChild(controls);
+      box.appendChild(cCard);
+    });
+
+    // Execute footer bar
+    const execBar = document.createElement('div');
+    execBar.className = 'p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2';
+    const msgInp = document.createElement('input');
+    msgInp.id = 'doc-merge-commit-msg';
+    msgInp.type = 'text';
+    msgInp.placeholder = `Merge approved changes into ${destBranch}...`;
+    msgInp.className = 'flex-1 min-w-[200px] bg-white text-slate-800 text-xs rounded-lg border border-slate-300 px-3 py-2 outline-none';
+
+    const execBtn = document.createElement('button');
+    execBtn.id = 'doc-btn-doc-merge-execute';
+    execBtn.type = 'button';
+    execBtn.disabled = !d.can_merge;
+    execBtn.className = 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-semibold shadow-sm transition active:scale-95';
+    execBtn.textContent = 'Merge into Final Document';
+    execBtn.onclick = () => executeDocSectionMerge();
+
+    execBar.appendChild(msgInp);
+    execBar.appendChild(execBtn);
+    box.appendChild(execBar);
+  }
+
+  async function executeDocSectionMerge() {
+    if (!selectedDocPath || docBusy.mergeExecute) return;
+    if (!docMergePlanData || !docMergePlanData.can_merge) {
+      showDocStudioAlert('Resolve all conflicts and uncertain section mappings before merging.', false);
+      return;
+    }
+    const selections = _collectDocMergeSelections();
+    const destBranch = document.getElementById('doc-merge-dest-select')?.value || 'main';
+    const msg = (document.getElementById('doc-merge-commit-msg')?.value || '').trim();
+    const countUpd = (docMergePlanData.planned_actions || []).length;
+
+    if (!confirm(`Merge ${countUpd} approved section update(s) into '${destBranch}'? Original source branches and versions will remain preserved.`)) {
+      return;
+    }
+
+    docBusy.mergeExecute = true;
+    const btn = document.getElementById('doc-btn-doc-merge-execute');
+    if (btn) { btn.disabled = true; btn.textContent = 'Merging...'; }
+    try {
+      const d = await workspaceApiFetch('/api/doc/merge/execute', {
+        method: 'POST',
+        body: JSON.stringify({
+          file: selectedDocPath,
+          destination_branch: destBranch,
+          selections,
+          resolutions: docMergeResolutions,
+          section_mappings: docMergeSectionMappings,
+          commit_message: msg || undefined,
+        })
+      });
+      if (!d || !d.success) {
+        showDocStudioAlert((d && d.error) || 'Merge blocked due to unresolved conflicts or dirty edits.', false);
+        return;
+      }
+
+      if (d.status) renderState(d.status);
+      docMergeResolutions = {};
+      docMergeSectionMappings = {};
+      showDocStudioAlert(`Merged cleanly into '${d.destination_branch}'. Download ${d.download_name} below!`, true);
+
+      const succCard = document.getElementById('doc-merge-success-card');
+      const metaEl = document.getElementById('doc-merge-success-meta');
+      const dlBtn = document.getElementById('btn-doc-download-final');
+      const prevBtn = document.getElementById('btn-doc-preview-final');
+      if (metaEl) {
+        const untouchedNames = (d.untouched_sections || []).map(u => u.section_title).join(', ');
+        metaEl.textContent = `Saved ${d.download_name} on '${d.destination_branch}'. Preserved unchanged sections (${untouchedNames || 'all others'}) and kept source branches intact.`;
+      }
+      if (dlBtn) {
+        dlBtn.dataset.downloadUrl = d.download_url;
+        dlBtn.onclick = () => downloadAuthenticatedDocUrl(d.download_url, d.download_name);
+      }
+      if (prevBtn) {
+        prevBtn.onclick = () => previewFile({ type: 'commit', id: d.commit_id }, d.file);
+      }
+      if (succCard) succCard.classList.remove('hidden');
+      await loadDocStudioDocuments(selectedDocPath);
+    } catch (e) {
+      showDocStudioAlert('Merge failed: ' + e.message, false);
+    } finally {
+      docBusy.mergeExecute = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Merge into Final Document'; }
+    }
+  }
+
+  async function downloadAuthenticatedDocUrl(downloadUrl, suggestedName) {
+    if (!downloadUrl) return;
+    try {
+      const urlWithRepo = (activeRepoId && collabToken && !downloadUrl.includes('repo_id='))
+        ? `${downloadUrl}&repo_id=${encodeURIComponent(activeRepoId)}`
+        : downloadUrl;
+      const r = await fetch(urlWithRepo, { headers: workspaceHeaders(false) });
+      if (r.status === 401) { await handleUnauthorizedResponse(); return; }
+      if (!r.ok) {
+        showDocStudioAlert(`Download failed (HTTP ${r.status}).`, false);
+        return;
+      }
+      const blob = await r.blob();
+      const dlObjUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = dlObjUrl;
+      a.download = suggestedName || 'Research_Paper_Final.docx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(dlObjUrl), 1500);
+      showDocStudioAlert(`Downloaded ${a.download} (${formatPreviewBytes(blob.size)}).`, true);
+    } catch (e) {
+      showDocStudioAlert('Download error: ' + e.message, false);
+    }
+  }
 </script>
 </body>
 </html>

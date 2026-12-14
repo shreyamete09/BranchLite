@@ -10,13 +10,24 @@ import threading
 import re
 import ntpath
 import time
+import io
+import mimetypes
+import zipfile
+from html.parser import HTMLParser
+from html import escape as html_escape
 from collections import deque
 from pathlib import Path
+
+try:
+    import mammoth
+except ImportError:
+    mammoth = None
 
 # Add gui directory to path so collaborate_db can be imported directly
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import collaborate_db as db
 import demo_manager
+import docx_workflow
 
 PORT = int(os.environ.get("BRANCHLITE_PORT", 5000))
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -47,6 +58,316 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024     # 10 MB limit for upload
 BRANCH_NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 COMMIT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 MAX_DAG_VISITED = 5000
+
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+MAX_DOCX_PREVIEW_BYTES = 10 * 1024 * 1024
+MAX_DOCX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+MAX_DOCX_ZIP_ENTRIES = 2000
+MAX_DOCX_IMAGE_BYTES = 2 * 1024 * 1024
+MAX_DOCX_TOTAL_IMAGE_BYTES = 5 * 1024 * 1024
+
+TEXT_CODE_EXTS = {
+    ".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".xml", ".yaml", ".yml",
+    ".toml", ".ini", ".cfg", ".conf", ".env", ".log", ".sql", ".sh", ".bat", ".ps1",
+    ".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hxx", ".py", ".js", ".mjs", ".cjs",
+    ".ts", ".tsx", ".jsx", ".html", ".htm", ".css", ".scss", ".less", ".java", ".go",
+    ".rs", ".rb", ".php", ".swift", ".kt", ".r", ".tex", ".gitignore", ".gitattributes"
+}
+KNOWN_TEXT_NAMES = {"readme", "license", "makefile", "dockerfile", "changelog", ".gitignore"}
+DOCX_EXTS = {".docx"}
+PDF_EXTS = {".pdf"}
+
+_SAFE_HTML_TAGS = {
+    "h1", "h2", "h3", "h4", "h5", "h6",
+    "p", "br", "hr", "strong", "b", "em", "i", "u", "s", "del", "sub", "sup",
+    "blockquote", "pre", "code", "ul", "ol", "li",
+    "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption",
+    "a", "img", "span", "div"
+}
+_VOID_HTML_TAGS = {"br", "hr", "img"}
+_DROP_CONTENT_TAGS = {
+    "script", "style", "iframe", "object", "embed", "svg", "math",
+    "form", "input", "textarea", "button", "select", "option", "link", "meta", "noscript"
+}
+_SAFE_IMG_DATA_RE = re.compile(r"^data:image/(?:png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$", re.IGNORECASE)
+_SAFE_HREF_RE = re.compile(r"^(?:https?://|mailto:|#[A-Za-z0-9_.:-]+)", re.IGNORECASE)
+
+
+class _DocxHtmlSanitizer(HTMLParser):
+    """Strict whitelist sanitizer for DOCX-derived HTML."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self._out = []
+        self._drop_depth = 0
+        self._tag_stack = []
+
+    def handle_starttag(self, tag, attrs):
+        t = (tag or "").lower()
+        if t in _DROP_CONTENT_TAGS:
+            self._drop_depth += 1
+            return
+        if self._drop_depth > 0 or t not in _SAFE_HTML_TAGS:
+            return
+
+        attr_map = {}
+        for k, v in (attrs or []):
+            if k:
+                attr_map[k.lower()] = v if v is not None else ""
+
+        clean_attrs = []
+        if t == "a":
+            href = (attr_map.get("href") or "").strip()
+            if href and _SAFE_HREF_RE.match(href) and not any(ord(c) < 32 for c in href):
+                clean_attrs.append(("href", href))
+                clean_attrs.append(("target", "_blank"))
+                clean_attrs.append(("rel", "noopener noreferrer"))
+        elif t == "img":
+            src = (attr_map.get("src") or "").strip()
+            if not src or not _SAFE_IMG_DATA_RE.match(src):
+                return
+            clean_attrs.append(("src", re.sub(r"\s+", "", src)))
+            alt = (attr_map.get("alt") or "")[:200]
+            if alt:
+                clean_attrs.append(("alt", alt))
+        elif t in ("td", "th"):
+            for span_attr in ("colspan", "rowspan"):
+                val = (attr_map.get(span_attr) or "").strip()
+                if val.isdigit() and 1 <= int(val) <= 100:
+                    clean_attrs.append((span_attr, val))
+        elif t == "ol":
+            start_val = (attr_map.get("start") or "").strip()
+            if start_val.isdigit() and 1 <= int(start_val) <= 10000:
+                clean_attrs.append(("start", start_val))
+
+        attr_str = "".join(f' {k}="{html_escape(v, quote=True)}"' for k, v in clean_attrs)
+        self._out.append(f"<{t}{attr_str}>")
+        if t not in _VOID_HTML_TAGS:
+            self._tag_stack.append(t)
+
+    def handle_startendtag(self, tag, attrs):
+        t = (tag or "").lower()
+        if t in _VOID_HTML_TAGS:
+            self.handle_starttag(tag, attrs)
+        elif t not in _DROP_CONTENT_TAGS and t in _SAFE_HTML_TAGS:
+            self.handle_starttag(tag, attrs)
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        t = (tag or "").lower()
+        if t in _DROP_CONTENT_TAGS:
+            if self._drop_depth > 0:
+                self._drop_depth -= 1
+            return
+        if self._drop_depth > 0 or t not in _SAFE_HTML_TAGS or t in _VOID_HTML_TAGS:
+            return
+        if t in self._tag_stack:
+            while self._tag_stack:
+                top = self._tag_stack.pop()
+                self._out.append(f"</{top}>")
+                if top == t:
+                    break
+
+    def handle_data(self, data):
+        if self._drop_depth > 0:
+            return
+        self._out.append(html_escape(data, quote=False))
+
+    def handle_entityref(self, name):
+        if self._drop_depth > 0:
+            return
+        if re.match(r"^[A-Za-z0-9]+$", name or ""):
+            self._out.append(f"&{name};")
+
+    def handle_charref(self, name):
+        if self._drop_depth > 0:
+            return
+        if re.match(r"^(?:[0-9]+|x[0-9a-fA-F]+)$", name or ""):
+            self._out.append(f"&#{name};")
+
+    def get_html(self) -> str:
+        while self._tag_stack:
+            self._out.append(f"</{self._tag_stack.pop()}>")
+        return "".join(self._out)
+
+
+def sanitize_docx_html(raw_html: str) -> str:
+    parser = _DocxHtmlSanitizer()
+    parser.feed(raw_html or "")
+    parser.close()
+    return parser.get_html()
+
+
+def decode_text_strict(raw_bytes: bytes):
+    """Decode raw bytes strictly as text; return None if file looks binary."""
+    if not raw_bytes:
+        return ""
+    if raw_bytes.startswith(b"\xff\xfe") or raw_bytes.startswith(b"\xfe\xff"):
+        try:
+            text = raw_bytes.decode("utf-16")
+            if "\x00" not in text:
+                return text
+        except Exception:
+            return None
+    sample = raw_bytes[:8192]
+    if b"\x00" in sample:
+        return None
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    if text:
+        ctrl_count = sum(1 for ch in text[:8192] if ord(ch) < 32 and ch not in "\t\n\r\f\b")
+        if ctrl_count > max(4, int(len(text[:8192]) * 0.05)):
+            return None
+    return text
+
+
+def guess_mime_type(filename: str) -> str:
+    ext = Path(filename or "").suffix.lower()
+    if ext == ".docx":
+        return DOCX_MIME
+    if ext == ".pdf":
+        return "application/pdf"
+    if ext in (".cpp", ".cxx", ".cc", ".c", ".h", ".hpp", ".hxx", ".py", ".md", ".txt", ".log", ".ini", ".yml", ".yaml", ".toml"):
+        return "text/plain; charset=utf-8"
+    if ext in (".js", ".mjs", ".cjs"):
+        return "application/javascript; charset=utf-8"
+    if ext == ".json":
+        return "application/json; charset=utf-8"
+    if ext in (".html", ".htm"):
+        return "text/html; charset=utf-8"
+    if ext == ".css":
+        return "text/css; charset=utf-8"
+    guessed, _ = mimetypes.guess_type(filename or "")
+    return guessed or "application/octet-stream"
+
+
+def detect_file_preview_kind(raw_bytes: bytes, filename: str):
+    """Classify a file into 'docx', 'pdf', 'text', or 'binary' without corrupting binary bytes."""
+    ext = Path(filename or "").suffix.lower()
+    base_lower = Path(filename or "").name.lower()
+    mime_type = guess_mime_type(filename)
+
+    if ext in DOCX_EXTS:
+        return "docx", None, ext, mime_type
+    if ext in PDF_EXTS:
+        return "pdf", None, ext, mime_type
+
+    text = decode_text_strict(raw_bytes)
+    if text is not None:
+        return "text", text, ext, mime_type
+
+    if ext in TEXT_CODE_EXTS or base_lower in KNOWN_TEXT_NAMES:
+        # Extension suggests text, but bytes contain NUL/invalid UTF-8 -> treat safely as binary
+        return "binary", None, ext, "application/octet-stream"
+    return "binary", None, ext, mime_type
+
+
+def convert_docx_bytes_to_preview(raw_bytes: bytes) -> dict:
+    """Safely validate and convert DOCX bytes into sanitized HTML without altering the source file."""
+    if len(raw_bytes) > MAX_DOCX_PREVIEW_BYTES:
+        return {
+            "html": "",
+            "warnings": [],
+            "docx_error": f"Document exceeds {MAX_DOCX_PREVIEW_BYTES // (1024 * 1024)} MB preview limit. Please download the original file to open it.",
+        }
+    if not raw_bytes or len(raw_bytes) < 4:
+        return {
+            "html": "",
+            "warnings": [],
+            "docx_error": "The uploaded .docx file is empty or incomplete.",
+        }
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw_bytes), "r") as zf:
+            infos = zf.infolist()
+            if len(infos) > MAX_DOCX_ZIP_ENTRIES:
+                return {
+                    "html": "",
+                    "warnings": [],
+                    "docx_error": "This .docx archive exceeds the maximum entry limit for safe preview.",
+                }
+            total_uncompressed = sum(max(0, getattr(i, "file_size", 0)) for i in infos)
+            if total_uncompressed > MAX_DOCX_UNCOMPRESSED_BYTES:
+                return {
+                    "html": "",
+                    "warnings": [],
+                    "docx_error": "This .docx archive's uncompressed content exceeds the safety limit for preview.",
+                }
+            names = {i.filename for i in infos}
+            if "word/document.xml" not in names:
+                return {
+                    "html": "",
+                    "warnings": [],
+                    "docx_error": "This file is not a valid Word (.docx) document archive (missing word/document.xml).",
+                }
+    except zipfile.BadZipFile:
+        return {
+            "html": "",
+            "warnings": [],
+            "docx_error": "Damaged or invalid .docx archive. You can still download the original file.",
+        }
+    except Exception as e:
+        return {
+            "html": "",
+            "warnings": [],
+            "docx_error": f"Could not inspect Word document archive: {e}",
+        }
+
+    if mammoth is None:
+        return {
+            "html": "",
+            "warnings": [],
+            "docx_error": "DOCX preview library (mammoth) is unavailable on the server. Download the original file to view it.",
+        }
+
+    warnings = []
+    image_bytes_used = 0
+    allowed_img_mimes = {
+        "image/png": "image/png",
+        "image/jpeg": "image/jpeg",
+        "image/jpg": "image/jpeg",
+        "image/gif": "image/gif",
+        "image/webp": "image/webp",
+    }
+
+    def _safe_convert_image(image):
+        nonlocal image_bytes_used
+        ctype = (getattr(image, "content_type", "") or "").lower().strip()
+        norm_mime = allowed_img_mimes.get(ctype)
+        if not norm_mime:
+            warnings.append(f"Skipped unsupported embedded image format ({ctype or 'unknown'}).")
+            return {"src": ""}
+        with image.open() as img_stream:
+            img_bytes = img_stream.read(MAX_DOCX_IMAGE_BYTES + 1)
+        if len(img_bytes) > MAX_DOCX_IMAGE_BYTES:
+            warnings.append("Skipped an embedded image larger than 2 MB.")
+            return {"src": ""}
+        if image_bytes_used + len(img_bytes) > MAX_DOCX_TOTAL_IMAGE_BYTES:
+            warnings.append("Omitted remaining embedded images after reaching 5 MB preview limit.")
+            return {"src": ""}
+        image_bytes_used += len(img_bytes)
+        b64 = base64.b64encode(img_bytes).decode("ascii")
+        return {"src": f"data:{norm_mime};base64,{b64}"}
+
+    try:
+        result = mammoth.convert_to_html(io.BytesIO(raw_bytes), convert_image=mammoth.images.img_element(_safe_convert_image))
+        sanitized_html = sanitize_docx_html(result.value or "")
+        for msg in getattr(result, "messages", []) or []:
+            msg_text = getattr(msg, "message", str(msg))
+            if msg_text and msg_text not in warnings and len(warnings) < 8:
+                warnings.append(msg_text)
+        return {
+            "html": sanitized_html,
+            "warnings": warnings,
+            "docx_error": None,
+        }
+    except Exception as e:
+        return {
+            "html": "",
+            "warnings": [],
+            "docx_error": f"Failed to parse Word document: {e}",
+        }
 
 
 def validate_branch_name(raw_branch: str) -> str:
@@ -674,6 +995,87 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
             })
             return
 
+        elif path == "/api/file/download":
+            try:
+                repo_dir, repo_info, _ = self.resolve_target_repo(qs=qs)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_file = (qs.get("file", qs.get("path", [""]))[0] or "").strip()
+            stype = (qs.get("type", ["working"])[0] or "working").strip().lower()
+            sid = (qs.get("id", [""])[0] or "").strip()
+            inline_req = (qs.get("inline", ["0"])[0] or "0").strip().lower() in ("1", "true", "yes")
+
+            if stype not in ("working", "staged", "commit", "branch", "blob"):
+                self.send_json({"success": False, "error": "Invalid source type."}, 400)
+                return
+
+            safe_target = raw_file
+            if stype != "blob" or raw_file:
+                if not raw_file:
+                    self.send_json({"success": False, "error": "Missing file path."}, 400)
+                    return
+                try:
+                    _, safe_target = resolve_repo_relative_path(repo_dir, raw_file)
+                except PermissionError as pe:
+                    self.send_json({"success": False, "error": str(pe)}, 400)
+                    return
+                except Exception as e:
+                    self.send_json({"success": False, "error": str(e)}, 400)
+                    return
+            elif not sid:
+                self.send_json({"success": False, "error": "Missing blob id."}, 400)
+                return
+
+            raw_bytes, _ = self.get_file_bytes({"type": stype, "id": sid}, safe_target, repo_dir)
+            if raw_bytes is None:
+                self.send_json({"success": False, "error": "Requested file version not found."}, 404)
+                return
+
+            base_name = Path(safe_target or sid).name or "download"
+            ext = Path(base_name).suffix.lower()
+            raw_dl_name = (qs.get("download_name", [""])[0] or "").strip()
+            if raw_dl_name:
+                if "/" in raw_dl_name or "\\" in raw_dl_name or "\x00" in raw_dl_name or ".." in raw_dl_name:
+                    self.send_json({"success": False, "error": "Invalid download_name parameter."}, 400)
+                    return
+                dl_clean = re.sub(r'[^A-Za-z0-9._ -]', '_', Path(raw_dl_name).name).strip(' "')
+                if not dl_clean or len(dl_clean) > 128:
+                    self.send_json({"success": False, "error": "Invalid download_name parameter."}, 400)
+                    return
+                if ext and Path(dl_clean).suffix.lower() != ext:
+                    dl_clean = f"{Path(dl_clean).stem}{ext}"
+                ascii_name = dl_clean
+            else:
+                ascii_name = re.sub(r'[^A-Za-z0-9._ -]', '_', base_name).strip(' "') or "download"
+
+            mime_type = guess_mime_type(base_name)
+
+            # Inline serving strictly restricted to PDF bytes; force attachment for everything else
+            if inline_req and ext == ".pdf" and not raw_dl_name:
+                disposition = f'inline; filename="{ascii_name}"'
+                resp_mime = "application/pdf"
+            else:
+                disposition = f'attachment; filename="{ascii_name}"'
+                resp_mime = mime_type
+
+            self.send_response(200)
+            self.send_header("Content-Type", resp_mime)
+            self.send_header("Content-Disposition", disposition)
+            self.send_header("Content-Length", str(len(raw_bytes)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw_bytes)
+            return
+
         elif path == "/api/collab/repo_info":
             user = self.get_auth_user()
             if not user:
@@ -926,6 +1328,177 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 self.send_json({"success": False, "error": str(pe)}, 403)
             except Exception as e:
                 self.send_json({"success": False, "error": str(e)}, 400)
+            return
+
+        # ─── DOCUMENT WORKFLOW GET ROUTES ──────────────────────────────
+        elif path == "/api/doc/documents":
+            try:
+                repo_dir, repo_info, _ = self.resolve_target_repo(qs=qs)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            repo_id = repo_info["id"] if repo_info else "guest_default"
+            status_data = self.get_repo_status(repo_dir, repo_info)
+            working_set = set(status_data.get("workingFiles", []))
+            doc_paths = set(f for f in working_set if f.lower().endswith(".docx"))
+
+            vcs_dir = repo_dir / ".branchlite"
+            if vcs_dir.exists():
+                for b in status_data.get("branches", []):
+                    tip = b.get("tip", "")
+                    if tip:
+                        cobj = self._load_commit_object(vcs_dir, tip)
+                        if cobj:
+                            for fname in cobj.get("files_map", {}).keys():
+                                if fname.lower().endswith(".docx"):
+                                    doc_paths.add(fname)
+
+            documents = []
+            for rel_path in sorted(doc_paths):
+                src = {"type": "working"} if rel_path in working_set else {"type": "commit", "id": "HEAD"}
+                raw_bytes, blob_hash = self.get_file_bytes(src, rel_path, repo_dir)
+                if raw_bytes is None and vcs_dir.exists():
+                    for b in status_data.get("branches", []):
+                        if b.get("tip"):
+                            raw_bytes, blob_hash = self.get_file_bytes({"type": "commit", "id": b["tip"]}, rel_path, repo_dir)
+                            if raw_bytes is not None:
+                                break
+                sec_count = 0
+                docx_valid = False
+                docx_error = None
+                if raw_bytes is not None:
+                    try:
+                        sec_info = docx_workflow.extract_sections(raw_bytes)
+                        sec_count = len(sec_info["sections"])
+                        docx_valid = True
+                    except Exception as de:
+                        docx_error = str(de)
+
+                versions = self._collect_doc_versions(repo_dir, repo_id, rel_path, "all")
+                approved = db.get_approved_doc_versions(repo_id, rel_path)
+                documents.append({
+                    "file_path": rel_path,
+                    "filename": Path(rel_path).name,
+                    "in_working": rel_path in working_set,
+                    "size": len(raw_bytes) if raw_bytes is not None else 0,
+                    "hash": blob_hash or "",
+                    "sections_count": sec_count,
+                    "valid": docx_valid,
+                    "docx_error": docx_error,
+                    "version_count": len(versions),
+                    "approved_versions": approved,
+                })
+
+            self.send_json({
+                "success": True,
+                "initialized": status_data.get("initialized", False),
+                "currentBranch": status_data.get("currentBranch"),
+                "branches": status_data.get("branches", []),
+                "documents": documents,
+            })
+            return
+
+        elif path == "/api/doc/sections":
+            try:
+                repo_dir, repo_info, _ = self.resolve_target_repo(qs=qs)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_file = (qs.get("file", qs.get("path", [""]))[0] or "").strip()
+            stype = (qs.get("type", ["working"])[0] or "working").strip().lower()
+            sid = (qs.get("id", [""])[0] or "").strip()
+            include_html = (qs.get("include_html", ["0"])[0] or "0").strip() in ("1", "true", "yes")
+
+            try:
+                _, rel_path = resolve_repo_relative_path(repo_dir, raw_file)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+            if not rel_path.lower().endswith(".docx"):
+                self.send_json({"success": False, "error": "Section extraction requires a .docx document."}, 400)
+                return
+            if stype not in ("working", "staged", "commit", "branch"):
+                self.send_json({"success": False, "error": "Invalid source type."}, 400)
+                return
+
+            raw_bytes, blob_hash = self.get_file_bytes({"type": stype, "id": sid}, rel_path, repo_dir)
+            if raw_bytes is None:
+                self.send_json({"success": False, "error": f"Document '{rel_path}' not found in specified source."}, 404)
+                return
+
+            try:
+                info = docx_workflow.extract_sections(raw_bytes)
+            except docx_workflow.DocxWorkflowError as de:
+                self.send_json({"success": False, "error": str(de)}, 400)
+                return
+
+            resp = {
+                "success": True,
+                "file": rel_path,
+                "source_type": stype,
+                "source_id": sid,
+                "hash": blob_hash or "",
+                "sections": info["sections"],
+                "warnings": info["warnings"],
+                "has_unstyled_headings": info["has_unstyled_headings"],
+            }
+            if include_html:
+                resp["preview_html"] = convert_docx_bytes_to_preview(raw_bytes).get("html", "")
+            self.send_json(resp)
+            return
+
+        elif path == "/api/doc/versions":
+            try:
+                repo_dir, repo_info, _ = self.resolve_target_repo(qs=qs)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_file = (qs.get("file", qs.get("path", [""]))[0] or "").strip()
+            branch_filter = (qs.get("branch", ["all"])[0] or "all").strip()
+            if branch_filter != "all":
+                try:
+                    branch_filter = validate_branch_name(branch_filter)
+                except Exception as e:
+                    self.send_json({"success": False, "error": str(e)}, 400)
+                    return
+
+            try:
+                _, rel_path = resolve_repo_relative_path(repo_dir, raw_file)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            repo_id = repo_info["id"] if repo_info else "guest_default"
+            versions = self._collect_doc_versions(repo_dir, repo_id, rel_path, branch_filter)
+            approved = db.get_approved_doc_versions(repo_id, rel_path)
+            self.send_json({
+                "success": True,
+                "file": rel_path,
+                "branch": branch_filter,
+                "versions": versions,
+                "approved_versions": approved,
+            })
             return
 
         super().do_GET()
@@ -1435,26 +2008,58 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 self.send_json({"error": str(e)}, 400)
                 return
 
-            filename = payload.get("file", "")
+            filename = (payload.get("file") or payload.get("path") or "").strip()
             source = payload.get("source", payload)
-            content, blob_hash = self.get_file_content(source, filename, repo_dir)
-            if content is not None:
-                lines = content.splitlines()
-                response = {
-                    "success": True,
-                    "filename": filename,
-                    "hash": blob_hash or "",
-                    "size": len(content.encode("utf-8")),
-                    "lines": len(lines),
-                    "content": content
-                }
-            else:
-                response = {
+            stype = (source.get("type", "working") if isinstance(source, dict) else "working") or "working"
+            if stype != "blob" or filename:
+                try:
+                    _, filename = resolve_repo_relative_path(repo_dir, filename)
+                except PermissionError as pe:
+                    self.send_json({"success": False, "error": str(pe), "message": str(pe)}, 400)
+                    return
+                except Exception as e:
+                    self.send_json({"success": False, "error": str(e), "message": str(e)}, 400)
+                    return
+
+            raw_bytes, blob_hash = self.get_file_bytes(source, filename, repo_dir)
+            if raw_bytes is None:
+                self.send_json({
                     "success": False,
                     "filename": filename,
                     "message": f"File '{filename}' not found in specified source",
                     "content": ""
-                }
+                })
+                return
+
+            preview_type, text_content, ext, mime_type = detect_file_preview_kind(raw_bytes, filename)
+            response = {
+                "success": True,
+                "filename": filename,
+                "hash": blob_hash or "",
+                "size": len(raw_bytes),
+                "ext": ext,
+                "mime_type": mime_type,
+                "preview_type": preview_type,
+                "is_binary": preview_type != "text",
+                "lines": 0,
+                "content": "",
+            }
+            if preview_type == "text":
+                lines = text_content.splitlines()
+                response["lines"] = len(lines)
+                response["content"] = text_content
+            elif preview_type == "docx":
+                docx_res = convert_docx_bytes_to_preview(raw_bytes)
+                response["html"] = docx_res["html"]
+                response["warnings"] = docx_res["warnings"]
+                response["docx_error"] = docx_res["docx_error"]
+                if docx_res["docx_error"]:
+                    response["message"] = docx_res["docx_error"]
+            elif preview_type == "pdf":
+                response["message"] = "PDF preview available."
+            else:
+                response["message"] = f"Preview is not available for binary files ({ext or 'unknown format'}). Download the original file to view it."
+
             self.send_json(response)
             return
 
@@ -2593,7 +3198,777 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
                 self.send_json({"success": False, "error": str(e)}, 400)
             return
 
+        # ─── DOCUMENT WORKFLOW POST ROUTES ─────────────────────────────
+        elif path == "/api/doc/version/save":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_file = (payload.get("file") or payload.get("path") or "").strip()
+            try:
+                target_path, rel_path = resolve_repo_relative_path(repo_dir, raw_file)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_branch = payload.get("branch")
+            target_branch = None
+            if raw_branch is not None and str(raw_branch).strip() != "":
+                try:
+                    target_branch = validate_branch_name(str(raw_branch))
+                except Exception as e:
+                    self.send_json({"success": False, "error": str(e)}, 400)
+                    return
+
+            summary = re.sub(r"[\r\n]+", " ", str(payload.get("summary") or payload.get("message") or "Saved document version")).strip()
+            if not summary:
+                summary = "Saved document version"
+            summary = summary[:240]
+            section_key = str(payload.get("section_key") or "").strip()
+            if section_key and not docx_workflow.SAFE_SECTION_KEY_RE.match(section_key):
+                self.send_json({"success": False, "error": "Invalid section_key."}, 400)
+                return
+            section_title = str(payload.get("section_title") or "").strip()[:120]
+            content_b64 = payload.get("content_b64")
+            auto_init = bool(payload.get("auto_init", True))
+            approve_flag = bool(payload.get("approve", False))
+
+            new_bytes = None
+            if content_b64 is not None:
+                if not isinstance(content_b64, str):
+                    self.send_json({"success": False, "error": "content_b64 must be a base64 string."}, 400)
+                    return
+                try:
+                    clean_b64 = "".join(content_b64.split())
+                    new_bytes = base64.b64decode(clean_b64, validate=True) if clean_b64 else b""
+                except Exception:
+                    self.send_json({"success": False, "error": "Malformed base64 document payload."}, 400)
+                    return
+                if len(new_bytes) > MAX_UPLOAD_BYTES:
+                    self.send_json({"success": False, "error": f"Document exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit."}, 400)
+                    return
+                if rel_path.lower().endswith(".docx"):
+                    try:
+                        docx_workflow.validate_docx_bytes(new_bytes)
+                    except docx_workflow.DocxWorkflowError as de:
+                        self.send_json({"success": False, "error": str(de)}, 400)
+                        return
+
+            try:
+                with get_repo_lock(repo_dir):
+                    vcs_dir = repo_dir / ".branchlite"
+                    if not vcs_dir.exists():
+                        if not auto_init:
+                            raise ValueError("Repository is not initialized yet.")
+                        self._ensure_repo_initialized(repo_dir)
+
+                    if target_branch:
+                        self._ensure_branch_active(repo_dir, target_branch)
+
+                    active_branch, _, _ = self._read_repo_vcs_refs(repo_dir)
+                    if new_bytes is None:
+                        if not target_path.exists() or not target_path.is_file():
+                            raise FileNotFoundError(f"File '{rel_path}' does not exist in workspace.")
+                        doc_bytes = target_path.read_bytes()
+                    else:
+                        doc_bytes = new_bytes
+
+                    if rel_path.lower().endswith(".docx"):
+                        docx_workflow.validate_docx_bytes(doc_bytes)
+
+                    commit_id = self._atomic_write_and_commit_file(repo_dir, target_path, rel_path, doc_bytes, summary)
+
+                repo_id = repo_info["id"] if repo_info else "guest_default"
+                author_id = user["id"] if user else "guest"
+                author_name = (user.get("display_name") or user.get("username")) if user else "Guest User"
+                ver_rec = db.record_doc_version(
+                    repo_id=repo_id,
+                    file_path=rel_path,
+                    branch_name=active_branch,
+                    commit_id=commit_id,
+                    author_id=author_id,
+                    author_name=author_name,
+                    summary=summary,
+                    section_key=section_key,
+                    section_title=section_title,
+                    is_approved=1 if approve_flag else 0,
+                )
+                if user and repo_info:
+                    db.touch_repository_updated(user["id"], repo_info["id"])
+
+                self.send_json({
+                    "success": True,
+                    "file": rel_path,
+                    "branch": active_branch,
+                    "commit_id": commit_id,
+                    "version": ver_rec,
+                    "status": self.get_repo_status(repo_dir, repo_info),
+                })
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+            except docx_workflow.DocxWorkflowError as de:
+                self.send_json({"success": False, "error": str(de)}, 400)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+            return
+
+        elif path == "/api/doc/version/approve":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_file = (payload.get("file") or payload.get("path") or "").strip()
+            commit_id = str(payload.get("commit_id") or "").strip()
+            approved = bool(payload.get("approved", True))
+            section_key = str(payload.get("section_key") or "").strip()
+            section_title = str(payload.get("section_title") or "").strip()[:120]
+
+            try:
+                _, rel_path = resolve_repo_relative_path(repo_dir, raw_file)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+            if not commit_id or not COMMIT_ID_RE.match(commit_id):
+                self.send_json({"success": False, "error": "Invalid commit_id."}, 400)
+                return
+            if section_key and not docx_workflow.SAFE_SECTION_KEY_RE.match(section_key):
+                self.send_json({"success": False, "error": "Invalid section_key."}, 400)
+                return
+
+            vcs_dir = repo_dir / ".branchlite"
+            cobj = self._load_commit_object(vcs_dir, commit_id)
+            if not cobj or rel_path not in cobj.get("files_map", {}):
+                self.send_json({"success": False, "error": f"Commit '{commit_id}' does not contain '{rel_path}'."}, 404)
+                return
+
+            raw_branch = payload.get("branch")
+            branch_name = ""
+            if raw_branch:
+                try:
+                    branch_name = validate_branch_name(str(raw_branch))
+                except Exception as e:
+                    self.send_json({"success": False, "error": str(e)}, 400)
+                    return
+            else:
+                cur_branch, _, _ = self._read_repo_vcs_refs(repo_dir)
+                branch_name = cur_branch
+
+            repo_id = repo_info["id"] if repo_info else "guest_default"
+            author_id = user["id"] if user else "guest"
+            author_name = (user.get("display_name") or user.get("username")) if user else "Guest User"
+            updated_rec = db.set_doc_version_approved(
+                repo_id=repo_id,
+                file_path=rel_path,
+                branch_name=branch_name,
+                commit_id=commit_id,
+                approved=approved,
+                section_key=section_key,
+                section_title=section_title,
+                author_id=author_id,
+                author_name=author_name,
+                summary=cobj.get("message", ""),
+            )
+            self.send_json({
+                "success": True,
+                "file": rel_path,
+                "version": updated_rec,
+                "approved_versions": db.get_approved_doc_versions(repo_id, rel_path),
+            })
+            return
+
+        elif path == "/api/doc/section/edit":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_file = (payload.get("file") or payload.get("path") or "").strip()
+            section_key = str(payload.get("section_key") or "").strip()
+            new_text = payload.get("new_text", "")
+            new_title = payload.get("new_title")
+            create_if_missing = bool(payload.get("create_if_missing", False))
+            approve_flag = bool(payload.get("approve", False))
+            raw_branch = payload.get("branch")
+
+            try:
+                target_path, rel_path = resolve_repo_relative_path(repo_dir, raw_file)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+            if not rel_path.lower().endswith(".docx"):
+                self.send_json({"success": False, "error": "Section editing is supported for .docx documents."}, 400)
+                return
+            if not section_key or not docx_workflow.SAFE_SECTION_KEY_RE.match(section_key):
+                self.send_json({"success": False, "error": "Invalid section_key."}, 400)
+                return
+            if not isinstance(new_text, str) or len(new_text.encode("utf-8")) > MAX_TEXT_EDIT_BYTES:
+                self.send_json({"success": False, "error": "Invalid or oversized section text."}, 400)
+                return
+
+            target_branch = None
+            if raw_branch is not None and str(raw_branch).strip() != "":
+                try:
+                    target_branch = validate_branch_name(str(raw_branch))
+                except Exception as e:
+                    self.send_json({"success": False, "error": str(e)}, 400)
+                    return
+
+            summary = re.sub(r"[\r\n]+", " ", str(payload.get("summary") or f"Updated section {section_key}")).strip()[:240]
+
+            try:
+                with get_repo_lock(repo_dir):
+                    vcs_dir = repo_dir / ".branchlite"
+                    if not vcs_dir.exists():
+                        self._ensure_repo_initialized(repo_dir)
+                    if target_branch:
+                        self._ensure_branch_active(repo_dir, target_branch)
+
+                    if not target_path.exists() or not target_path.is_file():
+                        raise FileNotFoundError(f"Document '{rel_path}' not found in workspace.")
+
+                    orig_bytes = target_path.read_bytes()
+                    edit_res = docx_workflow.update_section_in_docx(
+                        orig_bytes,
+                        section_key=section_key,
+                        new_body_text=new_text,
+                        new_title=str(new_title).strip()[:120] if new_title else None,
+                        create_if_missing=create_if_missing,
+                    )
+                    updated_bytes = edit_res["docx_bytes"]
+                    commit_id = self._atomic_write_and_commit_file(repo_dir, target_path, rel_path, updated_bytes, summary)
+                    active_branch, _, _ = self._read_repo_vcs_refs(repo_dir)
+
+                repo_id = repo_info["id"] if repo_info else "guest_default"
+                author_id = user["id"] if user else "guest"
+                author_name = (user.get("display_name") or user.get("username")) if user else "Guest User"
+                matched_sec = next((s for s in edit_res["sections"] if s["section_key"] == edit_res["section_key"]), None)
+                sec_title = matched_sec["section_title"] if matched_sec else section_key
+
+                ver_rec = db.record_doc_version(
+                    repo_id=repo_id,
+                    file_path=rel_path,
+                    branch_name=active_branch,
+                    commit_id=commit_id,
+                    author_id=author_id,
+                    author_name=author_name,
+                    summary=summary,
+                    section_key=edit_res["section_key"],
+                    section_title=sec_title,
+                    is_approved=1 if approve_flag else 0,
+                )
+                if user and repo_info:
+                    db.touch_repository_updated(user["id"], repo_info["id"])
+
+                self.send_json({
+                    "success": True,
+                    "file": rel_path,
+                    "branch": active_branch,
+                    "commit_id": commit_id,
+                    "version": ver_rec,
+                    "sections": edit_res["sections"],
+                    "status": self.get_repo_status(repo_dir, repo_info),
+                })
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+            except docx_workflow.DocxWorkflowError as de:
+                self.send_json({"success": False, "error": str(de)}, 400)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+            return
+
+        elif path == "/api/doc/section/compare":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, _ = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            raw_file = (payload.get("file") or payload.get("path") or "").strip()
+            try:
+                _, rel_path = resolve_repo_relative_path(repo_dir, raw_file)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+            if not rel_path.lower().endswith(".docx"):
+                self.send_json({"success": False, "error": "Section comparison requires a .docx file."}, 400)
+                return
+
+            sourceA = payload.get("sourceA") or {"type": "branch", "id": "main"}
+            sourceB = payload.get("sourceB") or {"type": "working", "id": ""}
+            bytesA, _ = self.get_file_bytes(sourceA, rel_path, repo_dir)
+            bytesB, _ = self.get_file_bytes(sourceB, rel_path, repo_dir)
+            if bytesA is None or bytesB is None:
+                self.send_json({"success": False, "error": f"Document '{rel_path}' missing in one or both comparison sources."}, 404)
+                return
+
+            try:
+                cmp_res = docx_workflow.compare_docx_sections(
+                    bytesA,
+                    bytesB,
+                    label_a=self.get_source_label(sourceA),
+                    label_b=self.get_source_label(sourceB),
+                )
+                self.send_json({"success": True, "file": rel_path, **cmp_res})
+            except docx_workflow.DocxWorkflowError as de:
+                self.send_json({"success": False, "error": str(de)}, 400)
+            return
+
+        elif path == "/api/doc/merge/preview":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, _ = self.resolve_target_repo(payload=payload)
+                prep = self._prepare_doc_merge_inputs(repo_dir, repo_info, payload)
+                resolutions = payload.get("resolutions") or {}
+                section_mappings = payload.get("section_mappings") or {}
+                plan = docx_workflow.plan_section_merge(
+                    prep["dest_bytes"],
+                    prep["candidates"],
+                    resolutions=resolutions,
+                    section_mappings=section_mappings,
+                )
+                self.send_json({
+                    "success": True,
+                    "file": prep["rel_path"],
+                    "destination_branch": prep["dest_branch"],
+                    "destination_commit_id": prep["dest_tip"],
+                    "can_merge": plan["can_merge"],
+                    "planned_actions": [
+                        {k: v for k, v in a.items() if k not in ("src_bytes", "src_sec")}
+                        for a in plan["planned_actions"]
+                    ],
+                    "unchanged_sections": plan["unchanged_sections"],
+                    "untouched_sections": plan["untouched_sections"],
+                    "conflicts": plan["conflicts"],
+                    "uncertain_mappings": plan["uncertain_mappings"],
+                    "warnings": plan["warnings"],
+                })
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+            except docx_workflow.DocxWorkflowError as de:
+                self.send_json({"success": False, "error": str(de)}, 400)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+            return
+
+        elif path == "/api/doc/merge/execute":
+            payload = self.read_json_body()
+            try:
+                repo_dir, repo_info, user = self.resolve_target_repo(payload=payload)
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+                return
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+                return
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+                return
+
+            try:
+                with get_repo_lock(repo_dir):
+                    prep = self._prepare_doc_merge_inputs(repo_dir, repo_info, payload)
+                    resolutions = payload.get("resolutions") or {}
+                    section_mappings = payload.get("section_mappings") or {}
+
+                    merge_res = docx_workflow.execute_section_merge(
+                        prep["dest_bytes"],
+                        prep["candidates"],
+                        resolutions=resolutions,
+                        section_mappings=section_mappings,
+                    )
+                    plan = merge_res["plan"]
+                    if not merge_res["merged"]:
+                        self.send_json({
+                            "success": False,
+                            "error": "Section conflicts or uncertain heading mappings must be resolved before merging.",
+                            "can_merge": False,
+                            "conflicts": plan["conflicts"],
+                            "uncertain_mappings": plan["uncertain_mappings"],
+                        }, 409)
+                        return
+
+                    rel_path = prep["rel_path"]
+                    dest_branch = prep["dest_branch"]
+                    target_path, _ = resolve_repo_relative_path(repo_dir, rel_path)
+                    active_branch, _, _ = self._read_repo_vcs_refs(repo_dir)
+
+                    # Protect dirty working edits on current branch if switching to destination
+                    if active_branch != dest_branch and target_path.exists():
+                        head_bytes, _ = self.get_file_bytes({"type": "commit", "id": "HEAD"}, rel_path, repo_dir)
+                        if head_bytes is None or target_path.read_bytes() != head_bytes:
+                            self.send_json({
+                                "success": False,
+                                "error": f"Unsaved changes to '{rel_path}' on branch '{active_branch}' would be overwritten when switching to '{dest_branch}'. Save a version first.",
+                            }, 409)
+                            return
+
+                    if active_branch != dest_branch:
+                        self._ensure_branch_active(repo_dir, dest_branch)
+
+                    applied_titles = [
+                        a["section_title"]
+                        for a in plan["planned_actions"]
+                        if a["action"] in ("apply_source", "apply_custom", "append_source")
+                    ]
+                    default_msg = (
+                        f"Merged sections ({', '.join(applied_titles)}) into {dest_branch}"
+                        if applied_titles
+                        else f"Verified {dest_branch} document merge"
+                    )
+                    commit_msg = re.sub(r"[\r\n]+", " ", str(payload.get("commit_message") or default_msg)).strip()[:240]
+
+                    commit_id = self._atomic_write_and_commit_file(
+                        repo_dir,
+                        target_path,
+                        rel_path,
+                        merge_res["docx_bytes"],
+                        commit_msg,
+                    )
+
+                repo_id = repo_info["id"] if repo_info else "guest_default"
+                author_id = user["id"] if user else "guest"
+                author_name = (user.get("display_name") or user.get("username")) if user else "Guest User"
+                ver_rec = db.record_doc_version(
+                    repo_id=repo_id,
+                    file_path=rel_path,
+                    branch_name=dest_branch,
+                    commit_id=commit_id,
+                    author_id=author_id,
+                    author_name=author_name,
+                    summary=commit_msg,
+                    section_key=",".join(a["target_section_key"] for a in plan["planned_actions"][:4]),
+                    section_title=", ".join(applied_titles[:4]),
+                    label="Final Document" if dest_branch == "main" else None,
+                    is_approved=1 if dest_branch == "main" else 0,
+                )
+                if user and repo_info:
+                    db.touch_repository_updated(user["id"], repo_info["id"])
+
+                stem = Path(rel_path).stem
+                final_dl_name = f"{stem}_Final.docx"
+                q_dl = urllib.parse.urlencode({
+                    "file": rel_path,
+                    "type": "commit",
+                    "id": commit_id,
+                    "download_name": final_dl_name,
+                })
+                self.send_json({
+                    "success": True,
+                    "file": rel_path,
+                    "destination_branch": dest_branch,
+                    "commit_id": commit_id,
+                    "version": ver_rec,
+                    "download_name": final_dl_name,
+                    "download_url": f"/api/file/download?{q_dl}",
+                    "planned_actions": [
+                        {k: v for k, v in a.items() if k not in ("src_bytes", "src_sec")}
+                        for a in plan["planned_actions"]
+                    ],
+                    "untouched_sections": plan["untouched_sections"],
+                    "status": self.get_repo_status(repo_dir, repo_info),
+                })
+            except PermissionError as pe:
+                self.send_json({"success": False, "error": str(pe)}, 403)
+            except FileNotFoundError as fe:
+                self.send_json({"success": False, "error": str(fe)}, 404)
+            except docx_workflow.DocxWorkflowError as de:
+                self.send_json({"success": False, "error": str(de)}, 400)
+            except Exception as e:
+                self.send_json({"success": False, "error": str(e)}, 400)
+            return
+
         self.send_error(404, "Endpoint not found")
+
+    def _run_cpp_sync(self, repo_dir: Path, args: list[str]) -> str:
+        """Execute an allowed C++ BranchLite CLI command inside repo_dir."""
+        if not args or args[0] not in ALLOWED_COMMANDS:
+            raise ValueError(f"Unsupported C++ command: {args}")
+        cmd = [str(BRANCHLITE_EXE)] + args
+        proc = subprocess.run(
+            cmd,
+            cwd=str(repo_dir),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=10,
+        )
+        vcs_dir = repo_dir / ".branchlite"
+        if args[0] == "init" and not vcs_dir.exists() and "already exists" in (proc.stderr or "").lower():
+            (vcs_dir / "objects").mkdir(parents=True, exist_ok=True)
+            (vcs_dir / "commits").mkdir(parents=True, exist_ok=True)
+            (vcs_dir / "branches").mkdir(parents=True, exist_ok=True)
+            (vcs_dir / "HEAD").write_text("main\n", encoding="utf-8")
+            (vcs_dir / "branches" / "main").write_text("", encoding="utf-8")
+            (vcs_dir / "index").write_text("", encoding="utf-8")
+            return f"Initialized empty BranchLite repository in {vcs_dir.as_posix()}\n"
+        if proc.returncode != 0:
+            msg = (proc.stderr or proc.stdout or f"BranchLite command failed ({proc.returncode})").strip()
+            raise RuntimeError(msg)
+        return proc.stdout or ""
+
+    def _ensure_repo_initialized(self, repo_dir: Path) -> None:
+        vcs_dir = repo_dir / ".branchlite"
+        if not vcs_dir.exists():
+            self._run_cpp_sync(repo_dir, ["init"])
+
+    def _ensure_branch_active(self, repo_dir: Path, target_branch: str) -> None:
+        self._ensure_repo_initialized(repo_dir)
+        cur_branch, branch_tips, _ = self._read_repo_vcs_refs(repo_dir)
+        if target_branch not in branch_tips:
+            self._run_cpp_sync(repo_dir, ["branch", target_branch])
+        if cur_branch != target_branch:
+            self._run_cpp_sync(repo_dir, ["checkout", target_branch])
+
+    def _atomic_write_and_commit_file(
+        self,
+        repo_dir: Path,
+        target_path: Path,
+        rel_path: str,
+        new_bytes: bytes,
+        commit_msg: str,
+    ) -> str:
+        """
+        Atomically write file bytes, stage via C++ add, and create C++ commit.
+        Rolls back working file and staging index on failure so zero partial writes remain.
+        """
+        orig_bytes = target_path.read_bytes() if target_path.exists() and target_path.is_file() else None
+        index_path = repo_dir / ".branchlite" / "index"
+        orig_index = index_path.read_bytes() if index_path.exists() else None
+        tmp_path = target_path.with_name(f".bl_doc_tmp_{os.getpid()}_{threading.get_ident()}.tmp")
+
+        try:
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path.write_bytes(new_bytes)
+            os.replace(str(tmp_path), str(target_path))
+            self._run_cpp_sync(repo_dir, ["add", rel_path])
+            self._run_cpp_sync(repo_dir, ["commit", "-m", commit_msg])
+            cur_branch, branch_tips, _ = self._read_repo_vcs_refs(repo_dir)
+            commit_id = branch_tips.get(cur_branch, "")
+            if not commit_id:
+                raise RuntimeError("Commit completed without updating branch tip.")
+            return commit_id
+        except Exception:
+            if tmp_path.exists():
+                try:
+                    tmp_path.unlink()
+                except Exception:
+                    pass
+            try:
+                if orig_bytes is not None:
+                    target_path.write_bytes(orig_bytes)
+                elif target_path.exists():
+                    target_path.unlink()
+                if orig_index is not None:
+                    index_path.write_bytes(orig_index)
+            except Exception:
+                pass
+            raise
+
+    def _collect_doc_versions(self, repo_dir: Path, repo_id: str, rel_path: str, branch_filter: str = "all") -> list[dict]:
+        """Combine C++ commit DAG entries for rel_path with friendly DB doc_versions metadata."""
+        db_rows = db.get_doc_versions(repo_id, rel_path, branch_filter)
+        db_by_cid = {r["commit_id"]: r for r in db_rows}
+
+        vcs_dir = repo_dir / ".branchlite"
+        if not vcs_dir.exists():
+            return db_rows
+
+        cur_branch, branch_tips, _ = self._read_repo_vcs_refs(repo_dir)
+        if branch_filter != "all":
+            tip = branch_tips.get(branch_filter, "")
+            tip_branches = {branch_filter: tip} if tip else {}
+        else:
+            tip_branches = branch_tips
+
+        main_tip = branch_tips.get("main", "")
+        main_ancestors, _ = self._collect_ancestors(vcs_dir, main_tip) if main_tip else (set(), {})
+
+        # Collect commits touching rel_path across relevant branches
+        seen_cids = set()
+        raw_commits = []
+        for bname, tip in tip_branches.items():
+            if not tip:
+                continue
+            ancestors, depths = self._collect_ancestors(vcs_dir, tip)
+            for cid in sorted(ancestors, key=lambda c: depths.get(c, 0)):
+                if cid in seen_cids:
+                    continue
+                cobj = self._load_commit_object(vcs_dir, cid)
+                if not cobj or rel_path not in cobj.get("files_map", {}):
+                    continue
+                seen_cids.add(cid)
+                inferred_branch = "main" if (bname != "main" and cid in main_ancestors) else bname
+                raw_commits.append((cid, cobj, inferred_branch))
+
+        # Order chronological newest-first and filter accurately
+        raw_commits.sort(key=lambda item: item[1].get("mtime", 0), reverse=True)
+
+        # Assign fallback numbering per branch for commits created outside /api/doc/*
+        per_branch_fallback = {}
+        for cid, cobj, inf_b in reversed(raw_commits):
+            if cid in db_by_cid:
+                continue
+            all_db = {r["commit_id"]: r for r in db.get_doc_versions(repo_id, rel_path, "all")}
+            if cid in all_db:
+                db_by_cid[cid] = all_db[cid]
+                continue
+            per_branch_fallback[inf_b] = per_branch_fallback.get(inf_b, 0) + 1
+            vnum = per_branch_fallback[inf_b]
+            db_by_cid[cid] = {
+                "id": f"vcs_{cid[:10]}",
+                "repo_id": repo_id,
+                "file_path": rel_path,
+                "branch_name": inf_b,
+                "commit_id": cid,
+                "version_num": vnum,
+                "label": f"Version {vnum}",
+                "section_key": "",
+                "section_title": "",
+                "author_id": "",
+                "author_name": "Workspace User",
+                "summary": cobj.get("message", ""),
+                "is_approved": 0,
+                "created_at": cobj.get("time", ""),
+            }
+
+        results = []
+        for cid, cobj, inf_b in raw_commits:
+            meta = dict(db_by_cid[cid])
+            if branch_filter != "all" and meta.get("branch_name") != branch_filter:
+                continue
+            meta["short_id"] = cid[:7]
+            meta["blob_hash"] = cobj.get("files_map", {}).get(rel_path, "")
+            meta["time"] = cobj.get("time", "") or meta.get("created_at", "")
+            results.append(meta)
+        return results
+
+    def _prepare_doc_merge_inputs(self, repo_dir: Path, repo_info: dict, payload: dict) -> dict:
+        raw_file = (payload.get("file") or payload.get("path") or "").strip()
+        _, rel_path = resolve_repo_relative_path(repo_dir, raw_file)
+        if not rel_path.lower().endswith(".docx"):
+            raise ValueError("Section-aware merge is supported for .docx documents.")
+
+        vcs_dir = repo_dir / ".branchlite"
+        if not vcs_dir.exists():
+            raise ValueError("Repository is not initialized yet.")
+
+        cur_branch, branch_tips, _ = self._read_repo_vcs_refs(repo_dir)
+        raw_dest = (payload.get("destination_branch") or payload.get("dest_branch") or "").strip()
+        if raw_dest:
+            dest_branch = validate_branch_name(raw_dest)
+        else:
+            dest_branch = "main" if "main" in branch_tips else cur_branch
+
+        if dest_branch not in branch_tips:
+            raise FileNotFoundError(f"Destination branch '{dest_branch}' does not exist.")
+        dest_tip = branch_tips.get(dest_branch, "")
+        if not dest_tip or dest_tip == "-":
+            raise ValueError(f"Destination branch '{dest_branch}' has no saved versions yet.")
+
+        dest_bytes, _ = self.get_file_bytes({"type": "commit", "id": dest_tip}, rel_path, repo_dir)
+        if dest_bytes is None:
+            raise FileNotFoundError(f"Document '{rel_path}' does not exist on destination branch '{dest_branch}'.")
+
+        repo_id = repo_info["id"] if repo_info else "guest_default"
+        selections = payload.get("selections")
+        if not selections:
+            approved_rows = [
+                r for r in db.get_approved_doc_versions(repo_id, rel_path)
+                if r.get("branch_name") and r.get("branch_name") != dest_branch
+            ]
+            selections = [
+                {
+                    "branch": r["branch_name"],
+                    "commit_id": r["commit_id"],
+                    "section_key": r.get("section_key", ""),
+                }
+                for r in approved_rows
+            ]
+
+        if not isinstance(selections, list) or len(selections) == 0:
+            raise ValueError("Select or approve at least one source branch version before merging.")
+
+        candidates = []
+        for sel in selections:
+            if not isinstance(sel, dict):
+                raise ValueError("Each merge selection must be an object.")
+            src_branch = validate_branch_name(str(sel.get("branch") or ""))
+            if src_branch == dest_branch:
+                raise ValueError("Cannot merge a branch into itself.")
+            if src_branch not in branch_tips:
+                raise FileNotFoundError(f"Source branch '{src_branch}' does not exist.")
+
+            cid = str(sel.get("commit_id") or "").strip() or branch_tips.get(src_branch, "")
+            if not cid or not COMMIT_ID_RE.match(cid):
+                raise ValueError(f"Source branch '{src_branch}' has no valid saved version.")
+
+            cobj = self._load_commit_object(vcs_dir, cid)
+            if not cobj or rel_path not in cobj.get("files_map", {}):
+                raise FileNotFoundError(f"Selected version '{cid[:7]}' on '{src_branch}' does not contain '{rel_path}'.")
+
+            src_bytes, _ = self.get_file_bytes({"type": "commit", "id": cid}, rel_path, repo_dir)
+            if src_bytes is None:
+                raise FileNotFoundError(f"Could not read document bytes for '{src_branch}' ({cid[:7]}).")
+
+            base_cid = self._find_common_ancestor(vcs_dir, dest_tip, cid)
+            base_bytes = None
+            if base_cid:
+                base_bytes, _ = self.get_file_bytes({"type": "commit", "id": base_cid}, rel_path, repo_dir)
+
+            sec_key = str(sel.get("section_key") or "").strip()
+            if sec_key and not docx_workflow.SAFE_SECTION_KEY_RE.match(sec_key):
+                raise ValueError(f"Invalid section_key '{sec_key}'.")
+
+            candidates.append({
+                "branch": src_branch,
+                "commit_id": cid,
+                "src_bytes": src_bytes,
+                "base_bytes": base_bytes,
+                "section_key": sec_key,
+            })
+
+        return {
+            "rel_path": rel_path,
+            "dest_branch": dest_branch,
+            "dest_tip": dest_tip,
+            "dest_bytes": dest_bytes,
+            "candidates": candidates,
+        }
 
     def _load_commit_object(self, vcs_dir: Path, commit_id: str):
         """Safely load and parse a commit object from .branchlite/commits/ (read-only)."""
@@ -2987,26 +4362,29 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
 
     def read_file_safe(self, path):
         raw = path.read_bytes()
-        if raw.startswith(b'\xff\xfe') or raw.startswith(b'\xfe\xff'):
-            try:
-                return raw.decode('utf-16')
-            except Exception:
-                pass
-        try:
-            return raw.decode('utf-8')
-        except Exception:
-            return raw.decode('latin1', errors='replace')
+        decoded = decode_text_strict(raw)
+        if decoded is not None:
+            return decoded
+        return raw.decode('latin1', errors='replace')
 
-    def get_file_content(self, source, filename, repo_dir: Path):
+    def get_file_bytes(self, source, filename, repo_dir: Path):
+        if not isinstance(source, dict):
+            return None, None
         vcs_dir = repo_dir / ".branchlite"
-        stype = source.get("type", "working")
-        sid = source.get("id", "")
+        stype = (source.get("type", "working") or "working").strip().lower()
+        sid = str(source.get("id", "") or "").strip()
 
         if stype == "blob":
-            p = vcs_dir / "objects" / sid
-            if p.exists():
-                content = self.read_file_safe(p)
-                return content, sid
+            if not sid or not COMMIT_ID_RE.match(sid):
+                return None, None
+            objects_dir = (vcs_dir / "objects").resolve()
+            p = (objects_dir / sid).resolve()
+            try:
+                p.relative_to(objects_dir)
+            except ValueError:
+                return None, None
+            if p.exists() and p.is_file():
+                return p.read_bytes(), sid
             return None, None
 
         elif stype == "commit":
@@ -3014,43 +4392,59 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
             if commit_id == "HEAD":
                 head_file = vcs_dir / "HEAD"
                 curr_branch = head_file.read_text(encoding="utf-8").strip() if head_file.exists() else "main"
+                try:
+                    curr_branch = validate_branch_name(curr_branch)
+                except Exception:
+                    return None, None
                 branch_file = vcs_dir / "branches" / curr_branch
                 commit_id = branch_file.read_text(encoding="utf-8").strip() if branch_file.exists() else ""
+            elif commit_id and not COMMIT_ID_RE.match(commit_id):
+                return None, None
+
             if commit_id:
-                commit_file = vcs_dir / "commits" / commit_id
-                if commit_file.exists():
+                commits_dir = (vcs_dir / "commits").resolve()
+                commit_file = (commits_dir / commit_id).resolve()
+                try:
+                    commit_file.relative_to(commits_dir)
+                except ValueError:
+                    return None, None
+                if commit_file.exists() and commit_file.is_file():
                     lines = commit_file.read_text(encoding="utf-8").splitlines()
                     in_files = False
+                    norm_target = (filename or "").replace("\\", "/")
                     for line in lines:
                         if in_files:
                             parts = line.strip().split(" ", 1)
-                            norm_target = filename.replace("\\", "/")
-                            if len(parts) == 2 and parts[1] == norm_target:
+                            if len(parts) == 2 and parts[1] == norm_target and COMMIT_ID_RE.match(parts[0]):
                                 blob_path = vcs_dir / "objects" / parts[0]
-                                if blob_path.exists():
-                                    return self.read_file_safe(blob_path), parts[0]
+                                if blob_path.exists() and blob_path.is_file():
+                                    return blob_path.read_bytes(), parts[0]
                         elif line.strip() == "files":
                             in_files = True
             return None, None
 
         elif stype == "branch":
-            branch_file = vcs_dir / "branches" / sid
-            if branch_file.exists():
+            try:
+                safe_branch = validate_branch_name(sid)
+            except Exception:
+                return None, None
+            branch_file = vcs_dir / "branches" / safe_branch
+            if branch_file.exists() and branch_file.is_file():
                 tip = branch_file.read_text(encoding="utf-8").strip()
                 if tip:
-                    return self.get_file_content({"type": "commit", "id": tip}, filename, repo_dir)
+                    return self.get_file_bytes({"type": "commit", "id": tip}, filename, repo_dir)
             return None, None
 
         elif stype == "staged":
             index_file = vcs_dir / "index"
-            norm_target = filename.replace("\\", "/")
-            if index_file.exists():
+            norm_target = (filename or "").replace("\\", "/")
+            if index_file.exists() and index_file.is_file():
                 for line in index_file.read_text(encoding="utf-8").splitlines():
                     parts = line.strip().split(" ", 1)
-                    if len(parts) == 2 and parts[1] == norm_target:
+                    if len(parts) == 2 and parts[1] == norm_target and COMMIT_ID_RE.match(parts[0]):
                         blob_path = vcs_dir / "objects" / parts[0]
-                        if blob_path.exists():
-                            return self.read_file_safe(blob_path), parts[0]
+                        if blob_path.exists() and blob_path.is_file():
+                            return blob_path.read_bytes(), parts[0]
             return None, None
 
         elif stype == "working":
@@ -3059,10 +4453,19 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
             except Exception:
                 return None, None
             if p.exists() and p.is_file():
-                return self.read_file_safe(p), "working"
+                return p.read_bytes(), "working"
             return None, None
 
         return None, None
+
+    def get_file_content(self, source, filename, repo_dir: Path):
+        raw_bytes, sid = self.get_file_bytes(source, filename, repo_dir)
+        if raw_bytes is None:
+            return None, None
+        text = decode_text_strict(raw_bytes)
+        if text is None:
+            return None, sid
+        return text, sid
 
     def compute_diff(self, sourceA, sourceB, target_file, repo_dir: Path):
         import difflib
@@ -3076,24 +4479,39 @@ class BranchLiteHandler(SimpleHTTPRequestHandler):
 
         diff_results = []
         for filename in all_files:
-            contentA, hashA = self.get_file_content(sourceA, filename, repo_dir)
-            contentB, hashB = self.get_file_content(sourceB, filename, repo_dir)
+            bytesA, hashA = self.get_file_bytes(sourceA, filename, repo_dir)
+            bytesB, hashB = self.get_file_bytes(sourceB, filename, repo_dir)
 
-            if contentA is None and contentB is None:
+            if bytesA is None and bytesB is None:
                 continue
 
-            if contentA is not None and contentB is not None and contentA == contentB:
+            if bytesA is not None and bytesB is not None and bytesA == bytesB:
                 if not target_file:
                     continue
 
-            if contentA is None:
+            if bytesA is None:
                 status = "added"
-            elif contentB is None:
+            elif bytesB is None:
                 status = "deleted"
-            elif contentA != contentB:
+            elif bytesA != bytesB:
                 status = "modified"
             else:
                 status = "unchanged"
+
+            kindA, contentA, _, _ = detect_file_preview_kind(bytesA, filename) if bytesA is not None else ("text", "", "", "")
+            kindB, contentB, _, _ = detect_file_preview_kind(bytesB, filename) if bytesB is not None else ("text", "", "", "")
+            if kindA != "text" or kindB != "text":
+                diff_results.append({
+                    "filename": filename,
+                    "status": status,
+                    "is_binary": True,
+                    "stats": {"added": 0, "deleted": 0},
+                    "hashA": hashA or "",
+                    "hashB": hashB or "",
+                    "chunks": [],
+                    "message": "Binary file changed — inspect versions via Preview or File History.",
+                })
+                continue
 
             linesA = (contentA or "").splitlines()
             linesB = (contentB or "").splitlines()
